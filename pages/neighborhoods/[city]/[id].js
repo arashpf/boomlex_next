@@ -1,4 +1,4 @@
-// pages/worker/[id].jsx
+// pages/neighborhoods/[city]/[id].js
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import PropTypes from "prop-types";
 import { useRouter } from "next/router";
@@ -22,6 +22,7 @@ import axios from "axios";
 import CallIcon from "@mui/icons-material/Call";
 
 import AgentSwiper from "../../../components/swipers/AgentSwiper";
+import NeighborhoodPriceCard from "../../../components/cards/NeighborhoodPriceCard";
 
 // -------------------- Helpers --------------------
 const cleanText = (text) => {
@@ -146,7 +147,7 @@ const WorkerSingle = (props) => {
   const { slug } = router.query;
 
   // -------- Clean props (SSR-safe) --------
-  const { details, cleanRealstate, images, videos, virtual_tours, properties, relateds,related_agents } = useMemo(() => {
+  const { details, cleanRealstate, images, videos, virtual_tours, properties, relateds, related_agents } = useMemo(() => {
     const {
       details: rawDetails = {},
       properties: rawProperties = [],
@@ -179,10 +180,10 @@ const WorkerSingle = (props) => {
 
     const cleanedRealstate = rawRealstate
       ? {
-          ...rawRealstate,
-          name: cleanText(rawRealstate.name || ""),
-          slug: rawRealstate.slug || "",
-        }
+        ...rawRealstate,
+        name: cleanText(rawRealstate.name || ""),
+        slug: rawRealstate.slug || "",
+      }
       : {};
 
     return {
@@ -232,11 +233,11 @@ const WorkerSingle = (props) => {
     // images array for schema (best effort)
     const imagesForSchema = Array.isArray(images)
       ? images
-          .map((img) => {
-            if (typeof img === "string") return img;
-            return img?.url || img?.image || img?.thumb || null;
-          })
-          .filter(Boolean)
+        .map((img) => {
+          if (typeof img === "string") return img;
+          return img?.url || img?.image || img?.thumb || null;
+        })
+        .filter(Boolean)
       : [];
 
     if (details.thumb && !imagesForSchema.includes(details.thumb)) {
@@ -268,24 +269,24 @@ const WorkerSingle = (props) => {
       ...(details.updated_at ? { dateModified: new Date(details.updated_at).toISOString() } : {}),
       ...(details.address || details.city
         ? {
-            address: {
-              "@type": "PostalAddress",
-              "streetAddress": details.address || details.neighbourhood || "",
-              "addressLocality": details.city || "",
-              "addressRegion": details.region || "",
-              "addressCountry": "IR",
-            },
-          }
+          address: {
+            "@type": "PostalAddress",
+            "streetAddress": details.address || details.neighbourhood || "",
+            "addressLocality": details.city || "",
+            "addressRegion": details.region || "",
+            "addressCountry": "IR",
+          },
+        }
         : {}),
       ...(hasGeo
         ? {
-            geo: {
-              "@type": "GeoCoordinates",
-              "latitude": lat,
-              "longitude": lng,
-            },
-            hasMap: `https://maps.google.com/?q=${lat},${lng}`,
-          }
+          geo: {
+            "@type": "GeoCoordinates",
+            "latitude": lat,
+            "longitude": lng,
+          },
+          hasMap: `https://maps.google.com/?q=${lat},${lng}`,
+        }
         : {}),
       // The property itself
       "mainEntity": {
@@ -294,35 +295,35 @@ const WorkerSingle = (props) => {
         ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
         ...(details.address || details.city
           ? {
-              address: {
-                "@type": "PostalAddress",
-                "streetAddress": details.address || details.neighbourhood || "",
-                "addressLocality": details.city || "",
-                "addressRegion": details.region || "",
-                "addressCountry": "IR",
-              },
-            }
+            address: {
+              "@type": "PostalAddress",
+              "streetAddress": details.address || details.neighbourhood || "",
+              "addressLocality": details.city || "",
+              "addressRegion": details.region || "",
+              "addressCountry": "IR",
+            },
+          }
           : {}),
         ...(hasGeo
           ? {
-              geo: {
-                "@type": "GeoCoordinates",
-                "latitude": lat,
-                "longitude": lng,
-              },
-            }
+            geo: {
+              "@type": "GeoCoordinates",
+              "latitude": lat,
+              "longitude": lng,
+            },
+          }
           : {}),
       },
       ...(priceValue
         ? {
-            offers: {
-              "@type": "Offer",
-              "price": priceValue,
-              "priceCurrency": "IRR",
-              "availability": "https://schema.org/InStock",
-              "url": canonicalUrl,
-            },
-          }
+          offers: {
+            "@type": "Offer",
+            "price": priceValue,
+            "priceCurrency": "IRR",
+            "availability": "https://schema.org/InStock",
+            "url": canonicalUrl,
+          },
+        }
         : {}),
     };
 
@@ -350,13 +351,13 @@ const WorkerSingle = (props) => {
     // Optional: agency/agent schema if you have realstate info
     const agentSchema = cleanRealstate?.id
       ? {
-          "@context": "https://schema.org",
-          "@type": "RealEstateAgent",
-          "@id": `${canonicalUrl}#agent`,
-          name: cleanRealstate.name || "مشاور املاک",
-          ...(cleanRealstate.phone ? { telephone: cleanRealstate.phone } : {}),
-          url: `https://boomlex.ir/realestates/${cleanRealstate.id}?slug=${cleanRealstate.slug || ""}`,
-        }
+        "@context": "https://schema.org",
+        "@type": "RealEstateAgent",
+        "@id": `${canonicalUrl}#agent`,
+        name: cleanRealstate.name || "مشاور املاک",
+        ...(cleanRealstate.phone ? { telephone: cleanRealstate.phone } : {}),
+        url: `https://boomlex.ir/realestates/${cleanRealstate.id}?slug=${cleanRealstate.slug || ""}`,
+      }
       : null;
 
     return { listingSchema, breadcrumbSchema, agentSchema };
@@ -442,9 +443,9 @@ const WorkerSingle = (props) => {
   }, [details.latitude, details.longitude, details.address]);
 
 
-  const renderRelatedAgents  = useCallback(() => {
+  const renderRelatedAgents = useCallback(() => {
     if (!Array.isArray(related_agents) || related_agents.length === 0) {
-      
+
       return (
         <div
           style={{
@@ -723,6 +724,18 @@ const WorkerSingle = (props) => {
 
                 <ComplexDetails isFavorite={isFavorite} onFavoriteToggle={toggleFavorite} details={details} properties={properties} realstate={cleanRealstate} />
               </div>
+              {/* میانگین قیمت محله — فعلاً هاردکد */}
+              {(details.new_build_min_price != null || details.new_build_max_price != null) && (
+  <div style={{ marginBottom: "16px" }}>
+    <NeighborhoodPriceCard
+      neighborhoodName={details.name}
+      minPrice={details.new_build_min_price}
+      maxPrice={details.new_build_max_price}
+      updatedAt={details.price_updated_at_human}
+      variant="full"
+    />
+  </div>
+)}
 
               <Box sx={{ display: { xs: "block", md: "none" }, mt: 3 }}>
                 <h2 className={Styles["title"]} style={{ fontSize: "18px", marginBottom: "12px" }}>
@@ -865,7 +878,7 @@ const WorkerSingle = (props) => {
         <div style={{ marginTop: "40px", marginBottom: "20px" }}>
           <h2 className={Styles["title"]} style={{ fontSize: "22px", marginBottom: "20px" }}>
             {/* {details.category_name}های مشابه در {details.neighbourhood || details.city} */}
-                 مشاورین فعال بوملکس  در   {details.name}
+            مشاورین فعال بوملکس  در   {details.name}
 
           </h2>
           <Grid container spacing={{ xs: 2, md: 3 }} sx={{ marginTop: "10px" }}>
@@ -877,7 +890,7 @@ const WorkerSingle = (props) => {
         <div style={{ marginTop: "40px", marginBottom: "20px" }}>
           <h2 className={Styles["title"]} style={{ fontSize: "22px", marginBottom: "20px" }}>
             {/* {details.category_name}های مشابه در {details.neighbourhood || details.city} */}
-                 ملک های موجود در   {details.name}
+            ملک های موجود در   {details.name}
 
           </h2>
           <Grid container spacing={{ xs: 2, md: 3 }} sx={{ marginTop: "10px" }}>

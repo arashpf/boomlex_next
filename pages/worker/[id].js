@@ -23,6 +23,8 @@ import Link from "next/link";
 import axios from "axios";
 import CallIcon from "@mui/icons-material/Call";
 
+import NeighborhoodPriceCard from "../../components/cards/NeighborhoodPriceCard";
+
 
 // -------------------- Helpers --------------------
 const cleanText = (text) => {
@@ -1374,6 +1376,8 @@ const WorkerSingle = (props) => {
                   )}
                 </div>
 
+   
+
                 <WorkerDetails
                   isFavorite={isFavorite}
                   onFavoriteToggle={toggleFavorite}
@@ -1395,6 +1399,19 @@ const WorkerSingle = (props) => {
                   </Link>
                 </Box>
               )}
+
+                              {/* 👇 ADD THE CARD HERE 👇 */}
+    {(details.neighborhood_min_price != null || details.neighborhood_max_price != null) && (
+      <div style={{ marginTop: "16px", marginBottom: "16px" }}>
+        <NeighborhoodPriceCard
+          neighborhoodName={details.neighborhood_name || details.neighbourhood}
+          minPrice={details.neighborhood_min_price}
+          maxPrice={details.neighborhood_max_price}
+          updatedAt={details.neighborhood_price_updated_human}
+          variant="compact" // 👈 Using compact mode here so it doesn't take up too much space on the listing page
+        />
+      </div>
+    )}
             </Grid>
           </Grid>
         </Box>
