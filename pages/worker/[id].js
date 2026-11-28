@@ -24,6 +24,7 @@ import axios from "axios";
 import CallIcon from "@mui/icons-material/Call";
 
 import NeighborhoodPriceCard from "../../components/cards/NeighborhoodPriceCard";
+import RahnToEjarehCalculator from "../../components/workers/RahnToEjarehCalculator";
 
 
 // -------------------- Helpers --------------------
@@ -607,6 +608,29 @@ const WorkerSingle = (props) => {
       siteName,
     };
   }, [details]);
+
+
+    // Extract Property Price for Rahn/Ejareh Calculator
+    const propertyPrice = useMemo(() => {
+      if (!properties || !Array.isArray(properties)) return null;
+      
+      // Find the property with the key "قیمت" or "قیمت کل"
+      const priceProp = properties.find(p => p.key === "قیمت" || p.key === "قیمت کل");
+      
+      if (priceProp && priceProp.value) {
+        // Remove any commas or non-numeric characters and convert to number
+        const numericPrice = Number(String(priceProp.value).replace(/[^\d]/g, ''));
+        return numericPrice > 0 ? numericPrice : null;
+      }
+      
+      // Fallback: Check details object
+      if (details.price) {
+         const fallbackPrice = Number(String(details.price).replace(/[^\d]/g, ''));
+         return fallbackPrice > 0 ? fallbackPrice : null;
+      }
+      
+      return null;
+    }, [properties, details]);
 
   // -------- Schema JSON-LD --------
   const structuredData = useMemo(() => {
@@ -1400,8 +1424,21 @@ const WorkerSingle = (props) => {
                 </Box>
               )}
 
+{(details.neighborhood_min_price != null || details.neighborhood_max_price != null) && 
+ ["خرید آپارتمان", "خرید خانه ویلایی",'خرید زمین مسکونی' ].some(term => details.category_name?.includes(term)) && (
+  <div style={{ marginTop: "16px", marginBottom: "16px" }}>
+    <NeighborhoodPriceCard
+      neighborhoodName={details.neighborhood_name || details.neighbourhood}
+      minPrice={details.neighborhood_min_price}
+      maxPrice={details.neighborhood_max_price}
+      updatedAt={details.neighborhood_price_updated_human}
+      variant="compact"
+    />
+  </div>
+)}
+
                               {/* 👇 ADD THE CARD HERE 👇 */}
-    {(details.neighborhood_min_price != null || details.neighborhood_max_price != null) && (
+    {/* {(details.neighborhood_min_price != null || details.neighborhood_max_price != null) && (
       <div style={{ marginTop: "16px", marginBottom: "16px" }}>
         <NeighborhoodPriceCard
           neighborhoodName={details.neighborhood_name || details.neighbourhood}
@@ -1411,7 +1448,17 @@ const WorkerSingle = (props) => {
           variant="compact" // 👈 Using compact mode here so it doesn't take up too much space on the listing page
         />
       </div>
-    )}
+    )} */}
+
+    {/* 👇 Rahn to Ejareh Calculator 👇 */}
+{/* {propertyPrice && details.category_name?.includes("خرید آپارتمان") && (
+  <RahnToEjarehCalculator propertyPrice={propertyPrice} />
+)} */}
+
+{propertyPrice && 
+ ["خرید آپارتمان", "خرید خانه ویلایی"  ].some(term => details.category_name?.includes(term)) && (
+  <RahnToEjarehCalculator propertyPrice={propertyPrice} />
+)}
             </Grid>
           </Grid>
         </Box>
