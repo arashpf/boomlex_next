@@ -73,7 +73,7 @@ const NeighborhoodPriceCard = ({
               lineHeight: 1.6,
             }}
           >
-            میانگین قیمت آپارتمان نوساز
+            میانگین قیمت هر متر آپارتمان نوساز
             {neighborhoodName ? ` در ${neighborhoodName}` : ""}
           </h3>
         </div>
