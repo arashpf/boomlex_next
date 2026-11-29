@@ -1576,6 +1576,16 @@ export async function getServerSideProps(context) {
   const catname = slugArray[0] || "";
   const neighborhoodSlug = slugArray[1] || "";
 
+  // 🚨 BULLETPROOF FIX: Block literal "null", "undefined", and empty segments
+  const invalidStrings = ["null", "undefined", "nan", ""];
+  if (
+    invalidStrings.includes(city.toLowerCase()) ||
+    invalidStrings.includes(catname.toLowerCase()) ||
+    invalidStrings.includes(neighborhoodSlug.toLowerCase())
+  ) {
+    return { notFound: true };
+  }
+
   const query = context.query || {};
   const page = query.page ? parseInt(getSingleParam(query.page), 10) : 1;
   const per_page = 10;
@@ -1641,7 +1651,6 @@ export async function getServerSideProps(context) {
       neighborhoodSlug
     );
 
-    // If the neighborhood is in the URL but doesn't exist in the DB, 404 immediately.
     if (!resolvedNeighborhood) {
       return { notFound: true };
     }
@@ -1694,7 +1703,6 @@ export async function getServerSideProps(context) {
         }
       : {};
 
-    // ─── Analytics: fire category_view (fire-and-forget) ───
     const isRealCategory = 
       catname && 
       !catname.includes(".") && 
@@ -1713,7 +1721,6 @@ export async function getServerSideProps(context) {
         },
         clientContext
       ).catch((err) => {
-        // eslint-disable-next-line no-console
         console.warn(
           "[ssr] category_view failed:",
           err?.response?.status || err?.message || err
@@ -1743,8 +1750,7 @@ export async function getServerSideProps(context) {
   } catch (e) {
     console.error("SSR fetch error:", e);
     
-    // 🚨 FIX: If the API fails, it means the city/category is invalid.
-    // Return a true 404 instead of rendering the page with a 200 OK.
+    // 🚨 Return a true 404 if the API fails
     return { notFound: true };
   }
 }
