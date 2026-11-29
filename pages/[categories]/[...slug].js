@@ -1747,10 +1747,38 @@ export async function getServerSideProps(context) {
         __clientIp: clientContext.clientIp,
       },
     };
-  } catch (e) {
+  }  catch (e) {
     console.error("SSR fetch error:", e);
     
-    // 🚨 Return a true 404 if the API fails
-    return { notFound: true };
+    // 🚨 CRITICAL FIX: Only 404 if the API explicitly says "Not Found" (404).
+    // If the API is down, times out, or throws a 500 error, DO NOT 404 the page.
+    // Instead, render the page with an error message to protect your SEO.
+    if (e.response && e.response.status === 404) {
+      return { notFound: true };
+    }
+    
+    return {
+      props: {
+        initialWorkers: [],
+        initialSpecialWorkers: [],
+        initialPagination: {
+          current_page: 1,
+          per_page: 10,
+          total_count: 0,
+          total_pages: 1,
+        },
+        initialDetails: {},
+        initialMainCats: baseData?.cats || [],
+        initialNeighborhoods: baseData?.the_neighborhoods || [],
+        initialSeoNeighborhoods: [],
+        initialFeatures: baseData?.features || [],
+        initialError: true,
+        initialErrorMessage: "خطا در دریافت اطلاعات. لطفا بعدا تلاش کنید.",
+        initialNonCanonical,
+        cityFromServer: city,
+        nameFromServer: catname,
+        neighborhoodFromServer: neighborhoodSlug,
+        __clientIp: clientContext.clientIp,
+      },
+    };
   }
-}
