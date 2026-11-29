@@ -1614,30 +1614,6 @@ export async function getServerSideProps(context) {
     console.error("Base fetch error:", e);
   }
 
-  // ─── 🚨 BUG FIX: STRICT CITY & CATEGORY VALIDATION ───
-  if (baseData) {
-    // 1. Validate City (if the API provides a cities list)
-    // Note: Adjust `baseData.cities` if your API uses a different key
-    if (baseData.cities && Array.isArray(baseData.cities)) {
-      const cityExists = baseData.cities.some(
-        (c) => c.eng_name === city || c.slug === city || c.id === city
-      );
-      if (!cityExists) {
-        return { notFound: true };
-      }
-    }
-
-    // 2. Validate Category
-    if (baseData.cats && Array.isArray(baseData.cats)) {
-      const categoryExists = baseData.cats.some(
-        (c) => c.eng_name === catname || c.slug === catname
-      );
-      if (!categoryExists) {
-        return { notFound: true };
-      }
-    }
-  }
-
   const queryNeighborhood = getSingleParam(query.neighborhoods);
   const hasQueryNeighborhood = Boolean(queryNeighborhood);
   const hasMultipleNeighborhoods = isMultiNeighborhoodValue(queryNeighborhood);
@@ -1659,7 +1635,6 @@ export async function getServerSideProps(context) {
 
   let resolvedNeighborhood = null;
 
-  // ─── 🚨 BUG FIX: STRICT NEIGHBORHOOD VALIDATION ───
   if (neighborhoodSlug && baseData?.the_neighborhoods) {
     resolvedNeighborhood = findNeighborhoodBySlugOrId(
       baseData.the_neighborhoods,
@@ -1767,30 +1742,9 @@ export async function getServerSideProps(context) {
     };
   } catch (e) {
     console.error("SSR fetch error:", e);
-
-    return {
-      props: {
-        initialWorkers: [],
-        initialSpecialWorkers: [],
-        initialPagination: {
-          current_page: 1,
-          per_page: 10,
-          total_count: 0,
-          total_pages: 1,
-        },
-        initialDetails: {},
-        initialMainCats: baseData?.cats || [],
-        initialNeighborhoods: baseData?.the_neighborhoods || [],
-        initialSeoNeighborhoods: [],
-        initialFeatures: baseData?.features || [],
-        initialError: true,
-        initialErrorMessage: "خطا در دریافت اطلاعات. لطفا بعدا تلاش کنید.",
-        initialNonCanonical,
-        cityFromServer: city,
-        nameFromServer: catname,
-        neighborhoodFromServer: neighborhoodSlug,
-        __clientIp: clientContext.clientIp,
-      },
-    };
+    
+    // 🚨 FIX: If the API fails, it means the city/category is invalid.
+    // Return a true 404 instead of rendering the page with a 200 OK.
+    return { notFound: true };
   }
 }
