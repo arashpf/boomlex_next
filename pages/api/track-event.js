@@ -24,6 +24,7 @@ const ALLOWED_EVENTS = new Set([
   "contact_success",
   "auth_phone_submitted",
   "auth_login_complete",
+  "rahntoejareh_interaction"
 ]);
 
 export default async function handler(req, res) {

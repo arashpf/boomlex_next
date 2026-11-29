@@ -1,3 +1,4 @@
+// pages/[categories]/[...slug].js
 import React, {
   useState,
   useEffect,
@@ -1613,6 +1614,30 @@ export async function getServerSideProps(context) {
     console.error("Base fetch error:", e);
   }
 
+  // ─── 🚨 BUG FIX: STRICT CITY & CATEGORY VALIDATION ───
+  if (baseData) {
+    // 1. Validate City (if the API provides a cities list)
+    // Note: Adjust `baseData.cities` if your API uses a different key
+    if (baseData.cities && Array.isArray(baseData.cities)) {
+      const cityExists = baseData.cities.some(
+        (c) => c.eng_name === city || c.slug === city || c.id === city
+      );
+      if (!cityExists) {
+        return { notFound: true };
+      }
+    }
+
+    // 2. Validate Category
+    if (baseData.cats && Array.isArray(baseData.cats)) {
+      const categoryExists = baseData.cats.some(
+        (c) => c.eng_name === catname || c.slug === catname
+      );
+      if (!categoryExists) {
+        return { notFound: true };
+      }
+    }
+  }
+
   const queryNeighborhood = getSingleParam(query.neighborhoods);
   const hasQueryNeighborhood = Boolean(queryNeighborhood);
   const hasMultipleNeighborhoods = isMultiNeighborhoodValue(queryNeighborhood);
@@ -1634,11 +1659,17 @@ export async function getServerSideProps(context) {
 
   let resolvedNeighborhood = null;
 
-  if (!hasQueryNeighborhood && neighborhoodSlug && baseData?.the_neighborhoods) {
+  // ─── 🚨 BUG FIX: STRICT NEIGHBORHOOD VALIDATION ───
+  if (neighborhoodSlug && baseData?.the_neighborhoods) {
     resolvedNeighborhood = findNeighborhoodBySlugOrId(
       baseData.the_neighborhoods,
       neighborhoodSlug
     );
+
+    // If the neighborhood is in the URL but doesn't exist in the DB, 404 immediately.
+    if (!resolvedNeighborhood) {
+      return { notFound: true };
+    }
   }
 
   if (!resolvedNeighborhood && queryNeighborhood && baseData?.the_neighborhoods) {
@@ -1689,11 +1720,6 @@ export async function getServerSideProps(context) {
       : {};
 
     // ─── Analytics: fire category_view (fire-and-forget) ───
-        // ─── Analytics: fire category_view (fire-and-forget) ───
-    // The Fix: Only track if the category looks real.
-    // 1. No dots (blocks favicon.png, .php, .well-known)
-    // 2. Length < 30 (blocks long IPFS hashes like bafkreic...)
-    // 3. The API actually returned a valid category name/id
     const isRealCategory = 
       catname && 
       !catname.includes(".") && 
