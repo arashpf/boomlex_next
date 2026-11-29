@@ -1576,8 +1576,9 @@ export async function getServerSideProps(context) {
   const catname = slugArray[0] || "";
   const neighborhoodSlug = slugArray[1] || "";
 
-  // 🚨 BULLETPROOF FIX: Block literal "null", "undefined", and empty segments
-  const invalidStrings = ["null", "undefined", "nan", ""];
+  // 🚨 FIXED: Removed "" from this array. 
+  // Empty neighborhoods are valid for parent category pages.
+  const invalidStrings = ["null", "undefined", "nan"];
   if (
     invalidStrings.includes(city.toLowerCase()) ||
     invalidStrings.includes(catname.toLowerCase()) ||
@@ -1645,7 +1646,13 @@ export async function getServerSideProps(context) {
 
   let resolvedNeighborhood = null;
 
-  if (neighborhoodSlug && baseData?.the_neighborhoods) {
+  // 🚨 FIXED: Only validate the neighborhood if it's actually in the URL
+  if (
+    neighborhoodSlug &&
+    baseData?.the_neighborhoods &&
+    Array.isArray(baseData.the_neighborhoods) &&
+    baseData.the_neighborhoods.length > 0
+  ) {
     resolvedNeighborhood = findNeighborhoodBySlugOrId(
       baseData.the_neighborhoods,
       neighborhoodSlug
@@ -1747,12 +1754,9 @@ export async function getServerSideProps(context) {
         __clientIp: clientContext.clientIp,
       },
     };
-  }  catch (e) {
+  } catch (e) {
     console.error("SSR fetch error:", e);
     
-    // 🚨 CRITICAL FIX: Only 404 if the API explicitly says "Not Found" (404).
-    // If the API is down, times out, or throws a 500 error, DO NOT 404 the page.
-    // Instead, render the page with an error message to protect your SEO.
     if (e.response && e.response.status === 404) {
       return { notFound: true };
     }
@@ -1782,3 +1786,4 @@ export async function getServerSideProps(context) {
       },
     };
   }
+}
