@@ -1254,6 +1254,7 @@ const RealestateSingle = ({
           `${SITE_URL}/#website`,
       },
 
+      // FIX: mainEntity is now explicitly defined and linked.
       mainEntity: {
         "@id": personId,
       },
@@ -1295,9 +1296,17 @@ const RealestateSingle = ({
       description:
         seoData.description,
 
+      // FIX: Ensures the Person is fully recognized as the main entity.
       mainEntityOfPage: {
         "@id": pageSchemaId,
       },
+
+      // SEO Enhancement: Explicitly list expertise.
+      knowsAbout: [
+        "Real Estate",
+        "املاک",
+        "مشاور املاک",
+      ],
 
       ...(phone
         ? {
