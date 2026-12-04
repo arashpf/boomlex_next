@@ -18,6 +18,7 @@ const ALLOWED_EVENTS = new Set([
   "contact_intent",
   "contact_call_click",
   "contact_sms_click",
+  "premier_call_click",
   "contact_form_started",
   "contact_form_submitted",
   "contact_form_verified",

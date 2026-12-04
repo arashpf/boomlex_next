@@ -53,6 +53,21 @@ function maskPhone(phone) {
   return `${p.slice(0, 4)} ××× ${p.slice(-3)}`;
 }
 
+// ─── Premier agent helper ───
+function normalizePremierAgent(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const phone = raw.phone ? String(raw.phone).replace(/\D/g, "") : "";
+  return {
+    placement_id: raw.placement_id ?? null,
+    user_id: raw.user_id ?? null,
+    name: cleanText(raw.name || ""),
+    phone,
+    title: cleanText(raw.title || ""),
+    avatar: raw.avatar || "",
+    share_percentage: raw.share_percentage ?? null,
+  };
+}
+
 const generateMetaDescription = (details) => {
   if (details.seo_description) return details.seo_description;
 
@@ -525,7 +540,7 @@ const WorkerSingle = (props) => {
   const { slug } = router.query;
 
   // -------- Clean props (SSR-safe) --------
-  const { details, cleanRealstate, images, videos, virtual_tours, properties, relateds } = useMemo(() => {
+  const { details, cleanRealstate, cleanPremierAgent, images, videos, virtual_tours, properties, relateds } = useMemo(() => {
     const {
       details: rawDetails = {},
       properties: rawProperties = [],
@@ -534,6 +549,7 @@ const WorkerSingle = (props) => {
       images: rawImages = [],
       videos: rawVideos = [],
       virtual_tours: rawVirtualTours = [],
+      premier_agent: rawPremierAgent = null,
     } = props;
 
     const cleanedDetails = {
@@ -565,6 +581,7 @@ const WorkerSingle = (props) => {
     return {
       details: cleanedDetails,
       cleanRealstate: cleanedRealstate,
+      cleanPremierAgent: normalizePremierAgent(rawPremierAgent),
       images: rawImages || [],
       videos: rawVideos || [],
       virtual_tours: rawVirtualTours || [],
@@ -871,6 +888,7 @@ const WorkerSingle = (props) => {
         realstate_id: cleanRealstate?.id || null,
         source: "worker-page-fixed-button",
         has_phone: Boolean(cleanRealstate?.phone || details.cellphone),
+        has_premier_agent: Boolean(cleanPremierAgent?.phone),
       },
       props.__clientIp
     );
@@ -1577,6 +1595,7 @@ const WorkerSingle = (props) => {
         onClose={() => setContactOpen(false)}
         details={details}
         realstate={cleanRealstate}
+        premierAgent={cleanPremierAgent}
         onCallTracked={handlePropertyCall}
       />
 
@@ -1682,6 +1701,15 @@ WorkerSingle.propTypes = {
   virtual_tours: PropTypes.array,
   properties: PropTypes.array,
   realstate: PropTypes.object,
+  premier_agent: PropTypes.shape({
+    placement_id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    user_id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    name: PropTypes.string,
+    phone: PropTypes.string,
+    title: PropTypes.string,
+    avatar: PropTypes.string,
+    share_percentage: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+  }),
   relateds: PropTypes.array,
   unavailableReason: PropTypes.oneOf(["under_review", "removed", null]),
   staleWarning: PropTypes.bool,
@@ -1961,6 +1989,7 @@ export async function getServerSideProps(context) {
           properties: [],
           realstate: {},
           relateds: [],
+          premier_agent: null,
           staleWarning: false,
         },
       };
@@ -1980,6 +2009,7 @@ export async function getServerSideProps(context) {
           properties: [],
           realstate: {},
           relateds: [],
+          premier_agent: null,
           staleWarning: false,
         },
       };
@@ -1998,6 +2028,7 @@ export async function getServerSideProps(context) {
         properties: cached.properties || [],
         realstate: cached.realstate || {},
         relateds: cached.relateds || [],
+        premier_agent: cached.premier_agent || null,
         unavailableReason: null,
         staleWarning: status === 5,
         __clientIp: clientContext.clientIp,   // ← passed to browser for click events
@@ -2031,6 +2062,7 @@ export async function getServerSideProps(context) {
           properties: [],
           realstate: {},
           relateds: [],
+          premier_agent: null,
           staleWarning: false,
         },
       };
@@ -2050,6 +2082,7 @@ export async function getServerSideProps(context) {
           properties: [],
           realstate: {},
           relateds: [],
+          premier_agent: null,
           staleWarning: false,
         },
       };
@@ -2068,6 +2101,7 @@ export async function getServerSideProps(context) {
         properties: data.properties || [],
         realstate: data.realstate || {},
         relateds: data.relateds || [],
+        premier_agent: data.premier_agent || null,
         unavailableReason: null,
         staleWarning: status === 5,
         __clientIp: clientContext.clientIp,   // ← passed to browser for click events
@@ -2099,6 +2133,7 @@ export async function getServerSideProps(context) {
         properties: [],
         realstate: {},
         relateds: [],
+        premier_agent: null,
         unavailableReason: null,
         staleWarning: false,
         __clientIp: clientContext.clientIp,

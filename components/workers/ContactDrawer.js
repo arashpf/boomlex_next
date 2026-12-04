@@ -11,7 +11,8 @@ import CloseIcon from "@mui/icons-material/Close";
 import CallIcon from "@mui/icons-material/Call";
 import SmsIcon from "@mui/icons-material/Sms";
 import axios from "axios";
-import { trackEvent } from "../lib/track"; // ← ADDED
+import { trackEvent } from "../lib/track";
+import PremierAgentCard from "../cards/PremierAgentCard";
 
 const DrawerSX = {
   "& .MuiDrawer-paper": {
@@ -46,19 +47,26 @@ export default function ContactDrawer({
   onClose,
   details,
   realstate,
+  premierAgent,
   onCallTracked,
 }) {
   const ownerPhone = details?.cellphone || details?.phone || "";
   const activePhone = realstate?.phone || ownerPhone;
 
-  const handleCall = async (phone) => {
+  const handleCall = async (phone, source = "contact-drawer") => {
     if (!phone) return;
 
-    // ─── Analytics: client-side event with attribution ─── // ← ADDED
+    // ─── Analytics: client-side event ───
     trackEvent("contact_call_click", {
       listing_id: details?.id ?? null,
       phone: phone,
-      source: "contact-drawer",
+      source,
+      ...(source === "premier" && premierAgent?.user_id
+        ? {
+            premier_agent_user_id: premierAgent.user_id,
+            placement_id: premierAgent.placement_id,
+          }
+        : {}),
     });
 
     try {
@@ -72,17 +80,43 @@ export default function ContactDrawer({
     window.location.href = `tel:${phone}`;
   };
 
-  const handleSms = (phone) => {
+  // ─── NEW: Wrapper for Premier Agent Call ───
+  const handlePremierCall = (phone) => {
+
+    
     if (!phone) return;
 
-    // 1. Fire the analytics event
+    // Track the specific premier event
+    trackEvent("premier_call_click", {
+      listing_id: details?.id ?? null,
+      phone: phone,
+      source: "premier_agent_card",
+      premier_agent_user_id: premierAgent?.user_id ?? null,
+      placement_id: premierAgent?.placement_id ?? null,
+    });
+
+    
+    window.location.href = `tel:${phone}`;
+
+    // Call the main handler but pass "premier" as source so worker-call API still fires correctly
+    // handleCall(phone, "premier");
+  };
+
+  const handleSms = (phone, source = "contact-drawer") => {
+    if (!phone) return;
+
     trackEvent("contact_sms_click", {
       listing_id: details?.id ?? null,
       phone: phone,
-      source: "contact-drawer",
+      source,
+      ...(source === "premier" && premierAgent?.user_id
+        ? {
+            premier_agent_user_id: premierAgent.user_id,
+            placement_id: premierAgent.placement_id,
+          }
+        : {}),
     });
 
-    // 2. Wait 500ms for the request to finish before opening SMS app
     setTimeout(() => {
       window.location.href = `sms:${phone}`;
     }, 500);
@@ -106,7 +140,6 @@ export default function ContactDrawer({
         </IconButton>
       </Box>
 
-      {/* ─── Title ─── */}
       <Typography
         sx={{
           textAlign: "center",
@@ -119,6 +152,13 @@ export default function ContactDrawer({
       >
         اطلاعات تماس
       </Typography>
+
+      {/* ─── Premier Agent (goldish card) ─── */}
+      <PremierAgentCard
+        premierAgent={premierAgent}
+        listingId={details?.id}
+        onCall={handlePremierCall} // Using the new wrapper
+      />
 
       {/* ─── Primary phone number ─── */}
       {activePhone && (
