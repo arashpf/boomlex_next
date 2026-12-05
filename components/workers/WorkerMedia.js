@@ -1,21 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import "video.js/dist/video-js.css";
 import Styles from "../styles/WorkerMedia.module.css";
-import dynamic from "next/dynamic";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import Link from "next/link";
 import { useRouter } from "next/router";
-
-// Dynamically import Swiper (kept for compatibility but not used)
-const Swiper = dynamic(
-  () => import("swiper/react").then((mod) => mod.Swiper),
-  { ssr: false, loading: () => null }
-);
-
-const SwiperSlide = dynamic(
-  () => import("swiper/react").then((mod) => mod.SwiperSlide),
-  { ssr: false, loading: () => null }
-);
 
 // Zoom constraints
 const MIN_SCALE = 1;
@@ -119,12 +107,7 @@ export default function WorkerMedia({
   const justDoubleTappedRef = useRef(false);
 
   // -------- Guards for mobile synthetic clicks --------
-  // Blocks a second openLightbox call triggered by a synthetic mouse event
-  // that follows a real touchend.
   const openingLightboxRef = useRef(false);
-  // Records when the grid was rendered. Grid item clicks arriving too soon
-  // after this timestamp are the synthetic click from the tap that opened the
-  // grid — we ignore them.
   const gridOpenedAtRef = useRef(0);
 
   // -------- Video.js refs --------
@@ -254,60 +237,6 @@ export default function WorkerMedia({
     }
   }, [activeTab]);
 
-  // -------- Detect image orientation --------
-  useEffect(() => {
-    if (!memoizedImages.length) return;
-
-    const checkImageOrientations = async () => {
-      const orientations = {};
-
-      for (let i = 0; i < memoizedImages.length; i++) {
-        const imageItem = memoizedImages[i];
-        if (!imageItem || !imageItem.url) continue;
-
-        const img = new Image();
-        img.src = imageItem.url;
-
-        await new Promise((resolve) => {
-          img.onload = () => {
-            orientations[i] = {
-              isLandscape: img.width > img.height,
-              width: img.width || 0,
-              height: img.height || 0,
-            };
-            resolve();
-          };
-          img.onerror = () => {
-            orientations[i] = { isLandscape: true, width: 0, height: 0 };
-            resolve();
-          };
-        });
-      }
-
-      setImageOrientations(orientations);
-    };
-
-    checkImageOrientations();
-  }, [memoizedImages]);
-
-  // -------- Android back button (lightbox) --------
-  useEffect(() => {
-    if (!lightboxOpen || !hasMounted) return;
-
-    const handlePopState = (e) => {
-      e.preventDefault();
-      closeLightbox();
-      window.history.pushState(null, "", window.location.pathname);
-    };
-
-    window.history.pushState(null, "", window.location.pathname);
-    window.addEventListener("popstate", handlePopState);
-
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, [lightboxOpen, hasMounted]);
-
   // -------- Image URL optimizer --------
   const getOptimizedImageUrl = useCallback((url, size = "medium") => {
     if (!url || typeof url !== "string") return "";
@@ -334,6 +263,83 @@ export default function WorkerMedia({
       return url;
     }
   }, []);
+
+  // -------- Detect image orientation (LAZY — only current + neighbors) --------
+  // FIX #1: only probe the visible window around mainImageIndex.
+  // Uses optimized WebP URL instead of the raw original to keep the
+  // prefetch small (mirrors what <img src> will actually load).
+  useEffect(() => {
+    if (!memoizedImages.length) return;
+
+    const indicesToCheck = new Set([
+      mainImageIndex,
+      (mainImageIndex + 1) % memoizedImages.length,
+      (mainImageIndex - 1 + memoizedImages.length) % memoizedImages.length,
+    ]);
+
+    // Skip already-detected ones
+    const pending = [...indicesToCheck].filter(
+      (i) => memoizedImages[i]?.url && !imageOrientations[i]
+    );
+    if (pending.length === 0) return;
+
+    let cancelled = false;
+
+    const run = async () => {
+      const updates = {};
+      for (const i of pending) {
+        if (cancelled) break;
+        const imageItem = memoizedImages[i];
+        if (!imageItem || !imageItem.url) continue;
+
+        const img = new Image();
+        img.src = getOptimizedImageUrl(imageItem.url, "medium");
+
+        await new Promise((resolve) => {
+          img.onload = () => {
+            updates[i] = {
+              isLandscape: img.width > img.height,
+              width: img.width || 0,
+              height: img.height || 0,
+            };
+            resolve();
+          };
+          img.onerror = () => {
+            updates[i] = { isLandscape: true, width: 0, height: 0 };
+            resolve();
+          };
+        });
+      }
+
+      if (!cancelled && Object.keys(updates).length) {
+        setImageOrientations((prev) => ({ ...prev, ...updates }));
+      }
+    };
+
+    run();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mainImageIndex, memoizedImages, getOptimizedImageUrl, imageOrientations]);
+
+  // -------- Android back button (lightbox) --------
+  useEffect(() => {
+    if (!lightboxOpen || !hasMounted) return;
+
+    const handlePopState = (e) => {
+      e.preventDefault();
+      closeLightbox();
+      window.history.pushState(null, "", window.location.pathname);
+    };
+
+    window.history.pushState(null, "", window.location.pathname);
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [lightboxOpen, hasMounted]);
 
   // -------- Main carousel image animation --------
   const startImageAnimation = useCallback(
@@ -415,30 +421,23 @@ export default function WorkerMedia({
   }, []);
 
   // -------- Lightbox --------
-  // ALWAYS opens in grid view (isFullscreen = false).
-  // Guard against double-firing (touch + synthetic mouse events on some browsers).
   const openLightbox = useCallback(
     (index) => {
       if (openingLightboxRef.current) return;
       if (lightboxOpen) return;
 
       openingLightboxRef.current = true;
-
-      // Record the moment we open. Grid clicks inside the window below are
-      // treated as the synthetic click from the original tap and ignored.
       gridOpenedAtRef.current = Date.now();
 
       stopImageAnimation();
       const safeIndex = Math.min(Math.max(0, index), memoizedImages.length - 1);
 
-      // Batch: reset fullscreen FIRST so a stale `true` can't win
       setIsFullscreen(false);
       setLightboxIndex(safeIndex);
       setLightboxOpen(true);
 
       if (hasMounted) document.body.style.overflow = "hidden";
 
-      // Release the guard after the synthetic-click window closes
       setTimeout(() => {
         openingLightboxRef.current = false;
       }, SYNTHETIC_CLICK_WINDOW + 50);
@@ -552,8 +551,6 @@ export default function WorkerMedia({
         const deltaY = Math.abs(touch.clientY - touchStartRef.current.y);
 
         if (isClickRef.current && touchDuration < 300 && deltaX < 10 && deltaY < 10) {
-          // Suppress the synthetic click that would otherwise land on the
-          // grid that is about to render underneath this tap point.
           if (e.cancelable) {
             e.preventDefault();
           }
@@ -976,6 +973,10 @@ export default function WorkerMedia({
     );
   }, [hasVideos, isVideoPlaying]);
 
+  // -------- Render main image content (CONTROLLED MOUNTING) --------
+  // FIX #2: only mount <img> for current + immediate neighbors.
+  // Everything else renders a light placeholder div — so the browser
+  // physically cannot download image #3+ until the user navigates.
   const renderImageContent = useCallback(() => {
     if (!memoizedImages || memoizedImages.length === 0) return null;
 
@@ -984,19 +985,32 @@ export default function WorkerMedia({
         <div className={Styles.mainImageWrapper}>
           {memoizedImages.map((item, index) => {
             if (!item) return null;
+
+            const isActive = index === mainImageIndex;
+            const distance = Math.min(
+              Math.abs(index - mainImageIndex),
+              memoizedImages.length - Math.abs(index - mainImageIndex)
+            );
+            const shouldRender = distance <= 1;
+
             return (
               <div
                 key={index}
                 style={{
-                  display: index === mainImageIndex ? "block" : "none",
+                  display: isActive ? "block" : "none",
                   width: "100%",
                   height: "100%",
-                  position: index === mainImageIndex ? "relative" : "absolute",
+                  position: isActive ? "relative" : "absolute",
                   top: 0,
                   left: 0,
                 }}
               >
-                {renderImageSlide(item, index)}
+                {shouldRender ? (
+                  renderImageSlide(item, index)
+                ) : (
+                  // Lightweight placeholder — no <img>, no network request
+                  <div className={Styles.slidePlaceholder} aria-hidden="true" />
+                )}
               </div>
             );
           })}
@@ -1311,8 +1325,6 @@ export default function WorkerMedia({
                       onClick={(e) => {
                         e.stopPropagation();
 
-                        // Ignore the synthetic click that follows the tap
-                        // that just opened the grid.
                         if (Date.now() - gridOpenedAtRef.current < SYNTHETIC_CLICK_WINDOW) {
                           return;
                         }

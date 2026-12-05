@@ -942,7 +942,7 @@ const WorkerSingle = (props) => {
   }, [isFavorite, details.id, props.__clientIp]);
 
   const handleShare = useCallback(async () => {
-    alert('sharing');
+    
     const shareUrl =
       typeof window !== "undefined"
         ? window.location.href
