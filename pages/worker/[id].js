@@ -25,6 +25,7 @@ import CallIcon from "@mui/icons-material/Call";
 
 import NeighborhoodPriceCard from "../../components/cards/NeighborhoodPriceCard";
 import RahnToEjarehCalculator from "../../components/workers/RahnToEjarehCalculator";
+import LoanCalculatorCard from "../../components/workers/LoanCalculatorCard";
 
 
 // -------------------- Helpers --------------------
@@ -1474,9 +1475,18 @@ const WorkerSingle = (props) => {
 )} */}
 
 {propertyPrice && 
- ["خرید آپارتمان", "خرید خانه ویلایی"  ].some(term => details.category_name?.includes(term)) && (
-  <RahnToEjarehCalculator propertyPrice={propertyPrice} />
-)}
+ ["خرید آپارتمان", "خرید خانه ویلایی", "خرید ویلا"].some(term => details.category_name?.includes(term)) && (
+  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+    <RahnToEjarehCalculator propertyPrice={propertyPrice} listingId={details.id} />
+    <LoanCalculatorCard 
+      propertyPrice={propertyPrice} 
+      listingId={details.id} 
+      cityCategory={details.city_category} // 👈 پاس دادن دسته‌بندی شهر از API
+    />
+  </div>
+)} 
+
+
             </Grid>
           </Grid>
         </Box>
