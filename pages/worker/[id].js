@@ -26,6 +26,7 @@ import CallIcon from "@mui/icons-material/Call";
 import NeighborhoodPriceCard from "../../components/cards/NeighborhoodPriceCard";
 import RahnToEjarehCalculator from "../../components/workers/RahnToEjarehCalculator";
 import LoanCalculatorCard from "../../components/workers/LoanCalculatorCard";
+import NeighborhoodInfoCard from "../../components/cards/NeighborhoodInfoCard";
 
 
 // -------------------- Helpers --------------------
@@ -1485,6 +1486,17 @@ const WorkerSingle = (props) => {
     />
   </div>
 )} 
+
+
+{/* 👇 Neighborhood Info Card 👇 */}
+{details.neighborhood_description && (
+  <NeighborhoodInfoCard
+    neighborhoodName={details.neighborhood_name || details.neighbourhood}
+    description={details.neighborhood_description}
+    neighborhoodSlug={details.neighborhood_slug}
+    citySlug={details.city_slug}
+  />
+)}
 
 
             </Grid>
