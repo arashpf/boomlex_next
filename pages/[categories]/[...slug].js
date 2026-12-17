@@ -5,12 +5,10 @@ import React, {
   useMemo,
   useCallback,
   useRef,
-  useLayoutEffect,
 } from "react";
 import PropTypes from "prop-types";
 import { useRouter } from "next/router";
 import Head from "next/head";
-import Script from "next/script";
 import Image from "next/image";
 import Styles from "../../styles/CategoriesWorkersIndex.module.css";
 import Grid from "@mui/material/Grid";
@@ -51,10 +49,24 @@ const CardSkeleton = () => (
   </Grid>
 );
 
+const PRICE_IS_TOMAN = true;
+
+function safeEncodeUrl(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  try {
+    return encodeURI(raw);
+  } catch {
+    return raw;
+  }
+}
+
 function normalizePriceToIRR(price) {
   if (!price) return null;
   const n = String(price).replace(/[^0-9]/g, "");
-  return n ? String(Number(n) * 10) : null;
+  if (!n) return null;
+  const num = Number(n);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return PRICE_IS_TOMAN ? num * 10 : num;
 }
 
 function getSingleParam(value) {
@@ -129,7 +141,7 @@ function buildWorkersApiUrl({
   }
 
   Object.keys(query).forEach((key) => {
-    if (isTrackingParam(key)) return; 
+    if (isTrackingParam(key)) return;
     if (key.includes("_min") || key.includes("_max")) {
       apiUrl += `&${key}=${encodeURIComponent(getSingleParam(query[key]))}`;
     }
@@ -168,7 +180,7 @@ function buildWorkersApiUrl({
 
   Object.keys(query).forEach((key) => {
     if (skipKeys.has(key)) return;
-    if (isTrackingParam(key)) return; 
+    if (isTrackingParam(key)) return;
     const rawValue = query[key];
     const value = Array.isArray(rawValue) ? rawValue[0] : rawValue;
     if (value === undefined || value === null || value === "") return;
@@ -178,11 +190,9 @@ function buildWorkersApiUrl({
   return apiUrl;
 }
 
-// ─── NEW: build a clean filters object from URL query for analytics ───
 function buildFiltersFromQuery(query = {}, finalNeighborhoodId = "") {
   const filters = {};
 
-  // Neighborhoods
   const neighborhoodSource = finalNeighborhoodId || query.neighborhoods;
   if (neighborhoodSource) {
     const ids = String(neighborhoodSource)
@@ -192,7 +202,6 @@ function buildFiltersFromQuery(query = {}, finalNeighborhoodId = "") {
     if (ids.length > 0) filters.neighborhoods = ids;
   }
 
-  // Features
   if (query.features) {
     const features = Array.isArray(query.features)
       ? query.features
@@ -200,12 +209,10 @@ function buildFiltersFromQuery(query = {}, finalNeighborhoodId = "") {
     if (features.length > 0) filters.features = features;
   }
 
-  // Sort
   if (query.sortBy && query.sortBy !== "newest") {
     filters.sort_by = query.sortBy;
   }
 
-  // Range and field values
   const skipKeys = new Set([
     "categories",
     "slug",
@@ -224,7 +231,7 @@ function buildFiltersFromQuery(query = {}, finalNeighborhoodId = "") {
 
   Object.keys(query).forEach((key) => {
     if (skipKeys.has(key)) return;
-    if (isTrackingParam(key)) return; 
+    if (isTrackingParam(key)) return;
     const raw = query[key];
     const value = Array.isArray(raw) ? raw[0] : raw;
     if (value === undefined || value === null || value === "") return;
@@ -369,14 +376,11 @@ const SingleCategory = ({
   const [routeChanging, setRouteChanging] = useState(false);
   const [showSpinner, setShowSpinner] = useState(false);
 
-  const [isClient, setIsClient] = useState(false);
-
   const [hydratedKey, setHydratedKey] = useState("ssr");
 
   const isFirstRender = useRef(true);
 
   useEffect(() => {
-    setIsClient(true);
     setHydratedKey("csr");
   }, []);
 
@@ -479,10 +483,6 @@ const SingleCategory = ({
     }));
   }, [seoNeighborhoods, neighborhoods, city, slugName, persian_category_name]);
 
-  const handleCardClick = () => {
-    saveCurrentScroll();
-  };
-
   useEffect(() => {
     const handleStart = () => setRouteChanging(true);
     const handleComplete = () => {
@@ -545,7 +545,6 @@ const SingleCategory = ({
     router,
   ]);
 
-  // ---- Data Fetching ----
   useEffect(() => {
     if (!router.isReady) return;
     if (!slugName || !city) return;
@@ -585,7 +584,6 @@ const SingleCategory = ({
 
         const data = response.data;
 
-        // ─── Compute result counts for analytics ───
         const resultCount =
           data.pagination?.total_count ?? (data.workers || []).length;
         const returnedCount = (data.workers || []).length;
@@ -612,10 +610,6 @@ const SingleCategory = ({
           });
         }
 
-        // ─── Analytics: filter_apply (with result counts) ───
-        // Fire AFTER the API responds, so we know how many properties matched.
-        // Fires on every router.asPath change (after the first render) — i.e.,
-        // every user-triggered filter change.
         const filtersForAnalytics = buildFiltersFromQuery(query, finalNeighborhoodId);
         const isReset = Object.keys(filtersForAnalytics).length === 0;
 
@@ -854,10 +848,13 @@ const SingleCategory = ({
     city,
   ]);
 
-  const seoImage = details?.avatar
-    ? `https://api.boomlex.ir/cats_image/${details.avatar}.jpg`
-    : "https://api.boomlex.ir/logo/og-default.jpg";
+  const seoImage = safeEncodeUrl(
+    details?.avatar
+      ? `https://api.boomlex.ir/cats_image/${details.avatar}.jpg`
+      : "https://api.boomlex.ir/logo/og-default.jpg"
+  );
 
+  // -------- JSON-LD: BreadcrumbList --------
   const breadcrumbJsonLd = useMemo(() => {
     const displayName = persian_category_name || slugName || "آگهی";
     const cityName = persian_city || city || "تهران";
@@ -906,27 +903,37 @@ const SingleCategory = ({
     };
   }, [persian_category_name, slugName, persian_city, city, neighborhoodName, canonicalUrl]);
 
+  // -------- JSON-LD: CollectionPage + ItemList with Product/Offer for Rich Results --------
   const collectionJsonLd = useMemo(() => {
     const items = (workersState || []).slice(0, 10).map((worker, index) => {
       const price = normalizePriceToIRR(worker?.price || worker?.specialvalue2);
-      const image = worker?.thumb || worker?.image || seoImage;
-      const url = `https://boomlex.ir/worker/${worker.id}?slug=${worker.slug || ""}`;
+      const image = safeEncodeUrl(worker?.thumb || worker?.image || seoImage);
+      const url = `https://boomlex.ir/worker/${worker.id}`;
+      const name = worker.name || `${persian_category_name} در ${persian_city}`;
 
       return {
         "@type": "ListItem",
         position: index + 1,
         url,
         item: {
-          "@type": "RealEstateListing",
-          name: worker.name || `${persian_category_name} در ${persian_city}`,
+          "@type": "Product",
+          "@id": `${url}#product`,
+          name,
           url,
-          image,
+          ...(image ? { image } : {}),
+          category: persian_category_name || "Real Estate",
+          brand: {
+            "@type": "Brand",
+            name: "بوملکس",
+          },
           ...(price
             ? {
                 offers: {
                   "@type": "Offer",
                   price,
                   priceCurrency: "IRR",
+                  availability: "https://schema.org/InStock",
+                  url,
                 },
               }
             : {}),
@@ -937,9 +944,18 @@ const SingleCategory = ({
     return {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
+      "@id": `${stripTrailingSlash(canonicalUrl)}#collection`,
       name: seoTitle,
       description: seoDescription,
       url: canonicalUrl,
+      ...(seoImage ? { image: seoImage } : {}),
+      inLanguage: "fa-IR",
+      isPartOf: {
+        "@type": "WebSite",
+        "@id": "https://boomlex.ir/#website",
+        url: "https://boomlex.ir/",
+        name: "بوملکس - مشاور املاک هوشمند",
+      },
       mainEntity: {
         "@type": "ItemList",
         numberOfItems: totalCount,
@@ -1144,7 +1160,7 @@ const SingleCategory = ({
               sx={{ display: "flex", justifyContent: "center" }}
             >
               <Link
-                href={`/worker/${worker.id}?slug=${worker.slug}`}
+                href={`/worker/${worker.id}`}
                 passHref
                 scroll={false}
                 style={{ width: "100%", textDecoration: "none" }}
@@ -1193,7 +1209,7 @@ const SingleCategory = ({
               sx={{ display: "flex", justifyContent: "center" }}
             >
               <Link
-                href={`/worker/${worker.id}?slug=${worker.slug}`}
+                href={`/worker/${worker.id}`}
                 passHref
                 scroll={false}
                 style={{ width: "100%", textDecoration: "none" }}
@@ -1373,31 +1389,28 @@ const SingleCategory = ({
         <meta property="og:image:height" content="630" />
       </Head>
 
-      <Script
+      {/* JSON-LD rendered directly in SSR HTML */}
+      <script
         id="breadcrumb-jsonld"
         type="application/ld+json"
-        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <Script
+      <script
         id="collection-jsonld"
         type="application/ld+json"
-        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }}
       />
 
-      <Script
+      <script
         id="webpage-jsonld"
         type="application/ld+json"
-        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageJsonLd) }}
       />
 
-      <Script
+      <script
         id="organization-jsonld"
         type="application/ld+json"
-        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
       />
 
@@ -1576,8 +1589,6 @@ export async function getServerSideProps(context) {
   const catname = slugArray[0] || "";
   const neighborhoodSlug = slugArray[1] || "";
 
-  // 🚨 FIXED: Removed "" from this array. 
-  // Empty neighborhoods are valid for parent category pages.
   const invalidStrings = ["null", "undefined", "nan"];
   if (
     invalidStrings.includes(city.toLowerCase()) ||
@@ -1598,8 +1609,8 @@ export async function getServerSideProps(context) {
   }
 
   context.res.setHeader(
-    'Cache-Control',
-    'public, s-maxage=60, stale-while-revalidate=120'
+    "Cache-Control",
+    "public, s-maxage=60, stale-while-revalidate=120"
   );
 
   const pageUrl = `https://boomlex.ir/${city}/${catname}${
@@ -1646,7 +1657,6 @@ export async function getServerSideProps(context) {
 
   let resolvedNeighborhood = null;
 
-  // 🚨 FIXED: Only validate the neighborhood if it's actually in the URL
   if (
     neighborhoodSlug &&
     baseData?.the_neighborhoods &&
@@ -1710,9 +1720,9 @@ export async function getServerSideProps(context) {
         }
       : {};
 
-    const isRealCategory = 
-      catname && 
-      !catname.includes(".") && 
+    const isRealCategory =
+      catname &&
+      !catname.includes(".") &&
       catname.length < 30 &&
       initialDetails?.id;
 
@@ -1756,11 +1766,11 @@ export async function getServerSideProps(context) {
     };
   } catch (e) {
     console.error("SSR fetch error:", e);
-    
+
     if (e.response && e.response.status === 404) {
       return { notFound: true };
     }
-    
+
     return {
       props: {
         initialWorkers: [],

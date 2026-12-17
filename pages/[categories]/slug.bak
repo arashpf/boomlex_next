@@ -1576,6 +1576,17 @@ export async function getServerSideProps(context) {
   const catname = slugArray[0] || "";
   const neighborhoodSlug = slugArray[1] || "";
 
+  // 🚨 FIXED: Removed "" from this array. 
+  // Empty neighborhoods are valid for parent category pages.
+  const invalidStrings = ["null", "undefined", "nan"];
+  if (
+    invalidStrings.includes(city.toLowerCase()) ||
+    invalidStrings.includes(catname.toLowerCase()) ||
+    invalidStrings.includes(neighborhoodSlug.toLowerCase())
+  ) {
+    return { notFound: true };
+  }
+
   const query = context.query || {};
   const page = query.page ? parseInt(getSingleParam(query.page), 10) : 1;
   const per_page = 10;
@@ -1635,11 +1646,21 @@ export async function getServerSideProps(context) {
 
   let resolvedNeighborhood = null;
 
-  if (!hasQueryNeighborhood && neighborhoodSlug && baseData?.the_neighborhoods) {
+  // 🚨 FIXED: Only validate the neighborhood if it's actually in the URL
+  if (
+    neighborhoodSlug &&
+    baseData?.the_neighborhoods &&
+    Array.isArray(baseData.the_neighborhoods) &&
+    baseData.the_neighborhoods.length > 0
+  ) {
     resolvedNeighborhood = findNeighborhoodBySlugOrId(
       baseData.the_neighborhoods,
       neighborhoodSlug
     );
+
+    if (!resolvedNeighborhood) {
+      return { notFound: true };
+    }
   }
 
   if (!resolvedNeighborhood && queryNeighborhood && baseData?.the_neighborhoods) {
@@ -1689,12 +1710,6 @@ export async function getServerSideProps(context) {
         }
       : {};
 
-    // ─── Analytics: fire category_view (fire-and-forget) ───
-        // ─── Analytics: fire category_view (fire-and-forget) ───
-    // The Fix: Only track if the category looks real.
-    // 1. No dots (blocks favicon.png, .php, .well-known)
-    // 2. Length < 30 (blocks long IPFS hashes like bafkreic...)
-    // 3. The API actually returned a valid category name/id
     const isRealCategory = 
       catname && 
       !catname.includes(".") && 
@@ -1713,7 +1728,6 @@ export async function getServerSideProps(context) {
         },
         clientContext
       ).catch((err) => {
-        // eslint-disable-next-line no-console
         console.warn(
           "[ssr] category_view failed:",
           err?.response?.status || err?.message || err
@@ -1742,7 +1756,11 @@ export async function getServerSideProps(context) {
     };
   } catch (e) {
     console.error("SSR fetch error:", e);
-
+    
+    if (e.response && e.response.status === 404) {
+      return { notFound: true };
+    }
+    
     return {
       props: {
         initialWorkers: [],
