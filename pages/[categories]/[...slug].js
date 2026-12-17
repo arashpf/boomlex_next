@@ -905,42 +905,49 @@ const SingleCategory = ({
 
   // -------- JSON-LD: CollectionPage + ItemList with Product/Offer for Rich Results --------
   const collectionJsonLd = useMemo(() => {
-    const items = (workersState || []).slice(0, 10).map((worker, index) => {
-      const price = normalizePriceToIRR(worker?.price || worker?.specialvalue2);
-      const image = safeEncodeUrl(worker?.thumb || worker?.image || seoImage);
-      const url = `https://boomlex.ir/worker/${worker.id}`;
-      const name = worker.name || `${persian_category_name} در ${persian_city}`;
-
-      return {
-        "@type": "ListItem",
-        position: index + 1,
-        url,
-        item: {
-          "@type": "Product",
-          "@id": `${url}#product`,
-          name,
+    const items = (workersState || [])
+      .slice(0, 10)
+      .map((worker, index) => {
+        const price = normalizePriceToIRR(worker?.price || worker?.specialvalue2);
+        const image = safeEncodeUrl(worker?.thumb || worker?.image || seoImage);
+        const url = `https://boomlex.ir/worker/${worker.id}`;
+        const name = worker.name || `${persian_category_name} در ${persian_city}`;
+  
+        // Listing without price: only ListItem, no nested Product
+        if (!price) {
+          return {
+            "@type": "ListItem",
+            position: index + 1,
+            url,
+            name,
+          };
+        }
+  
+        // Listing with price: ListItem + Product + Offer
+        return {
+          "@type": "ListItem",
+          position: index + 1,
           url,
-          ...(image ? { image } : {}),
-          category: persian_category_name || "Real Estate",
-          brand: {
-            "@type": "Brand",
-            name: "بوملکس",
+          item: {
+            "@type": "Product",
+            "@id": `${url}#product`,
+            name,
+            url,
+            ...(image ? { image } : {}),
+            category: persian_category_name || "Real Estate",
+            brand: { "@type": "Brand", name: "بوملکس" },
+            offers: {
+              "@type": "Offer",
+              price,
+              priceCurrency: "IRR",
+              availability: "https://schema.org/InStock",
+              url,
+            },
           },
-          ...(price
-            ? {
-                offers: {
-                  "@type": "Offer",
-                  price,
-                  priceCurrency: "IRR",
-                  availability: "https://schema.org/InStock",
-                  url,
-                },
-              }
-            : {}),
-        },
-      };
-    });
-
+        };
+      })
+      .filter(Boolean);
+  
     return {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
