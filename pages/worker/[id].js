@@ -43,6 +43,14 @@ const cleanNumber = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 
+// Returns a valid ISO date string or null
+const toIsoDate = (value) => {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+};
+
 function maskPhone(phone) {
   if (!phone) return "";
   const p = String(phone).replace(/\D/g, "");
@@ -641,6 +649,7 @@ const WorkerSingle = (props) => {
       cleanNumber(details.specialvalue2) ||
       null;
 
+    // Google expects IRR (Rial). If the value is in Toman, multiply by 10.
     const priceValue = rawPrice
       ? (PRICE_IS_TOMAN ? rawPrice * 10 : rawPrice)
       : null;
@@ -666,6 +675,9 @@ const WorkerSingle = (props) => {
       });
     }
 
+    const datePosted = toIsoDate(details.created_at);
+    const dateModified = toIsoDate(details.updated_at);
+
     const listingSchema = {
       "@context": "https://schema.org",
       "@type": "RealEstateListing",
@@ -674,8 +686,8 @@ const WorkerSingle = (props) => {
       name: details.name || `${details.category_name} در ${details.city || ""}`.trim(),
       description: seoData.metaDescription,
       ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
-      ...(details.created_at ? { datePosted: new Date(details.created_at).toISOString() } : {}),
-      ...(details.updated_at ? { dateModified: new Date(details.updated_at).toISOString() } : {}),
+      ...(datePosted ? { datePosted } : {}),
+      ...(dateModified ? { dateModified } : {}),
       ...(details.address || details.city
         ? {
           address: {
@@ -723,6 +735,22 @@ const WorkerSingle = (props) => {
           }
           : {}),
       },
+    };
+
+    // ✅ Product schema is the type Google Rich Results Test ACTUALLY detects for prices/offers
+    const productSchema = {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "@id": `${canonicalUrl}#product`,
+      name: details.name || `${details.category_name} در ${details.city || ""}`.trim(),
+      description: seoData.metaDescription,
+      url: canonicalUrl,
+      ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
+      category: details.category_name || "Real Estate",
+      brand: {
+        "@type": "Brand",
+        name: "بوملکس",
+      },
       ...(priceValue
         ? {
           offers: {
@@ -731,6 +759,11 @@ const WorkerSingle = (props) => {
             priceCurrency: "IRR",
             availability: "https://schema.org/InStock",
             url: canonicalUrl,
+            priceValidUntil: "2027-12-31",
+            seller: {
+              "@type": "RealEstateAgent",
+              name: cleanRealstate?.name || "بوملکس",
+            },
           },
         }
         : {}),
@@ -788,7 +821,7 @@ const WorkerSingle = (props) => {
       }
       : null;
 
-    return { listingSchema, breadcrumbSchema, agentSchema };
+    return { listingSchema, productSchema, breadcrumbSchema, agentSchema };
   }, [seoData, details, images, cleanRealstate, propertyPrice]);
 
   useEffect(() => {
@@ -1181,8 +1214,8 @@ const WorkerSingle = (props) => {
         <meta name="twitter:description" content={seoData.metaDescription} />
         <meta name="twitter:image" content={seoData.shareImage} />
 
-        {details.created_at && <meta property="article:published_time" content={new Date(details.created_at).toISOString()} />}
-        {details.updated_at && <meta property="article:modified_time" content={new Date(details.updated_at).toISOString()} />}
+        {details.created_at && <meta property="article:published_time" content={toIsoDate(details.created_at) || ""} />}
+        {details.updated_at && <meta property="article:modified_time" content={toIsoDate(details.updated_at) || ""} />}
 
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
         <meta name="format-detection" content="telephone=yes" />
@@ -1194,6 +1227,11 @@ const WorkerSingle = (props) => {
         id="jsonld-listing"
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.listingSchema) }}
+      />
+      <script
+        id="jsonld-product"
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.productSchema) }}
       />
       <script
         id="jsonld-breadcrumb"
