@@ -4,7 +4,6 @@ import PropTypes from "prop-types";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import dynamic from "next/dynamic";
-import Script from "next/script";
 import Cookies from "js-cookie";
 import { trackEvent } from "../../lib/track";
 import { styled } from "@mui/material/styles";
@@ -12,10 +11,6 @@ import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Grid from "@mui/material/Grid";
 import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
-import DirectionsIcon from "@mui/icons-material/Directions";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import ShareIcon from "@mui/icons-material/Share";
@@ -28,8 +23,9 @@ import RahnToEjarehCalculator from "../../components/workers/RahnToEjarehCalcula
 import LoanCalculatorCard from "../../components/workers/LoanCalculatorCard";
 import NeighborhoodInfoCard from "../../components/cards/NeighborhoodInfoCard";
 
-
 // -------------------- Helpers --------------------
+const PRICE_IS_TOMAN = true; // set false if API returns Rial already
+
 const cleanText = (text) => {
   if (!text || typeof text !== "string") return "";
   return text
@@ -47,7 +43,6 @@ const cleanNumber = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 
-// ─── Phone helpers (module scope) ───
 function maskPhone(phone) {
   if (!phone) return "";
   const p = String(phone).replace(/\D/g, "");
@@ -55,7 +50,6 @@ function maskPhone(phone) {
   return `${p.slice(0, 4)} ××× ${p.slice(-3)}`;
 }
 
-// ─── Premier agent helper ───
 function normalizePremierAgent(raw) {
   if (!raw || typeof raw !== "object") return null;
   const phone = raw.phone ? String(raw.phone).replace(/\D/g, "") : "";
@@ -130,21 +124,6 @@ const WorkerDetails = dynamic(() => import("../../components/workers/WorkerDetai
   ),
 });
 
-// ⚠️ MAP DISABLED
-// const LocationNoSsr = dynamic(() => import("../../components/map/Location"), {
-//   ssr: false,
-//   loading: () => (
-//     <div
-//       style={{
-//         height: 300,
-//         backgroundColor: "#f5f5f5",
-//         borderRadius: "8px",
-//       }}
-//     />
-//   ),
-// });
-
-// Import other components
 import WorkerCard from "../../components/cards/WorkerCard";
 import WorkerRealstateCard from "../../components/cards/realestate/WorkerRealstateCard";
 import LazyLoader from "../../components/lazyLoader/Loading";
@@ -153,10 +132,8 @@ import Breadcrumb from "../../components/common/Breadcrumb";
 import ContactDrawer from "../../components/workers/ContactDrawer";
 import useAuthGate from "../../hooks/useAuthGate";
 
-// Styles
 import Styles from "../../components/styles/WorkerSingle.module.css";
 
-// Create optimized Item component
 const Item = React.memo(
   styled(Paper)(({ theme }) => ({
     backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
@@ -170,7 +147,7 @@ const Item = React.memo(
 const MemoizedWorkerCard = React.memo(WorkerCard);
 const MemoizedWorkerRealstateCard = React.memo(WorkerRealstateCard);
 
-// -------------------- Unavailable Notice (status 2 & 4) --------------------
+// -------------------- Unavailable Notice --------------------
 const UnavailableNotice = ({ reason, details }) => {
   const isUnderReview = reason === "under_review";
 
@@ -253,7 +230,6 @@ const UnavailableNotice = ({ reason, details }) => {
               margin: "0 0 24px",
             }}
           >
-            {/* «{details.name}» */}
           </p>
         )}
 
@@ -303,7 +279,6 @@ const UnavailableNotice = ({ reason, details }) => {
 };
 
 // -------------------- Transient Error Notice --------------------
-// Shown when the API is temporarily unreachable (not a real 404).
 const TransientErrorNotice = ({ onRetry }) => {
   return (
     <div
@@ -414,7 +389,7 @@ const TransientErrorNotice = ({ onRetry }) => {
   );
 };
 
-// -------------------- Stale Listing Modal (status 5) --------------------
+// -------------------- Stale Listing Modal --------------------
 const StaleListingModal = ({ open, onClose, onCall }) => {
   return (
     <Dialog
@@ -539,9 +514,7 @@ const WorkerSingle = (props) => {
   const mediaWrapperRef = useRef(null);
 
   const router = useRouter();
-  const { slug } = router.query;
 
-  // -------- Clean props (SSR-safe) --------
   const { details, cleanRealstate, cleanPremierAgent, images, videos, virtual_tours, properties, relateds } = useMemo(() => {
     const {
       details: rawDetails = {},
@@ -602,7 +575,6 @@ const WorkerSingle = (props) => {
     });
   }, [router.isReady, details?.id]);
 
-  // -------- SEO data --------
   const seoData = useMemo(() => {
     const pageTitle = generatePageTitle(details);
     const metaDescription = generateMetaDescription(details);
@@ -613,7 +585,8 @@ const WorkerSingle = (props) => {
         .filter(Boolean)
         .join("، ");
 
-    const canonicalUrl = `https://boomlex.ir/worker/${details.id}`;
+    const id = details.id || router.query.id;
+    const canonicalUrl = id ? `https://boomlex.ir/worker/${id}` : "https://boomlex.ir";
 
     const shareImage = details.thumb || "https://api.boomlex.ir/logo/og-default.jpg";
     const siteName = "بوملکس";
@@ -626,30 +599,21 @@ const WorkerSingle = (props) => {
       shareImage,
       siteName,
     };
-  }, [details]);
+  }, [details, router.query.id]);
 
-
-    // Extract Property Price for Rahn/Ejareh Calculator
-    const propertyPrice = useMemo(() => {
-      if (!properties || !Array.isArray(properties)) return null;
-      
-      // Find the property with the key "قیمت" or "قیمت کل"
-      const priceProp = properties.find(p => p.key === "قیمت" || p.key === "قیمت کل");
-      
-      if (priceProp && priceProp.value) {
-        // Remove any commas or non-numeric characters and convert to number
-        const numericPrice = Number(String(priceProp.value).replace(/[^\d]/g, ''));
-        return numericPrice > 0 ? numericPrice : null;
-      }
-      
-      // Fallback: Check details object
-      if (details.price) {
-         const fallbackPrice = Number(String(details.price).replace(/[^\d]/g, ''));
-         return fallbackPrice > 0 ? fallbackPrice : null;
-      }
-      
-      return null;
-    }, [properties, details]);
+  const propertyPrice = useMemo(() => {
+    if (!properties || !Array.isArray(properties)) return null;
+    const priceProp = properties.find(p => p.key === "قیمت" || p.key === "قیمت کل");
+    if (priceProp && priceProp.value) {
+      const numericPrice = Number(String(priceProp.value).replace(/[^\d]/g, ''));
+      return numericPrice > 0 ? numericPrice : null;
+    }
+    if (details.price) {
+      const fallbackPrice = Number(String(details.price).replace(/[^\d]/g, ''));
+      return fallbackPrice > 0 ? fallbackPrice : null;
+    }
+    return null;
+  }, [properties, details]);
 
   // -------- Schema JSON-LD --------
   const structuredData = useMemo(() => {
@@ -670,15 +634,37 @@ const WorkerSingle = (props) => {
 
     const propertyType = getPropertyType(details);
 
-    const priceValue =
+    const rawPrice =
+      propertyPrice ||
       cleanNumber(details.price) ||
       cleanNumber(details.amount) ||
       cleanNumber(details.specialvalue2) ||
       null;
 
+    const priceValue = rawPrice
+      ? (PRICE_IS_TOMAN ? rawPrice * 10 : rawPrice)
+      : null;
+
     const lat = details.latitude !== null ? Number(details.latitude) : null;
     const lng = details.longitude !== null ? Number(details.longitude) : null;
     const hasGeo = Number.isFinite(lat) && Number.isFinite(lng);
+
+    const additionalProperty = [];
+    if (details.area || details.metraj) {
+      additionalProperty.push({
+        "@type": "PropertyValue",
+        name: "متراژ",
+        value: details.area || details.metraj,
+        unitText: "متر مربع",
+      });
+    }
+    if (details.rooms || details.room) {
+      additionalProperty.push({
+        "@type": "PropertyValue",
+        name: "تعداد اتاق",
+        value: details.rooms || details.room,
+      });
+    }
 
     const listingSchema = {
       "@context": "https://schema.org",
@@ -715,6 +701,7 @@ const WorkerSingle = (props) => {
         "@type": propertyType,
         name: details.name || undefined,
         ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
+        ...(additionalProperty.length ? { additionalProperty } : {}),
         ...(details.address || details.city
           ? {
             address: {
@@ -749,25 +736,45 @@ const WorkerSingle = (props) => {
         : {}),
     };
 
+    const breadcrumbItems = [
+      { "@type": "ListItem", position: 1, name: "خانه", item: "https://boomlex.ir" },
+    ];
+
+    if (details.city) {
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: breadcrumbItems.length + 1,
+        name: details.city,
+        item: `https://boomlex.ir/${details.city_slug || "tehran"}`,
+      });
+    }
+
+    if (details.category_name) {
+      const categoryUrl = details.category_eng_name
+        ? `https://boomlex.ir/${details.city_slug || "tehran"}/${details.category_eng_name}`
+        : null;
+
+      if (categoryUrl) {
+        breadcrumbItems.push({
+          "@type": "ListItem",
+          position: breadcrumbItems.length + 1,
+          name: details.category_name,
+          item: categoryUrl,
+        });
+      }
+    }
+
+    breadcrumbItems.push({
+      "@type": "ListItem",
+      position: breadcrumbItems.length + 1,
+      name: details.name || "آگهی",
+      item: canonicalUrl,
+    });
+
     const breadcrumbSchema = {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "خانه", item: "https://boomlex.ir" },
-        {
-          "@type": "ListItem",
-          position: 2,
-          name: details.city || "تهران",
-          item: `https://boomlex.ir/${details.city_slug || "tehran"}`,
-        },
-        {
-          "@type": "ListItem",
-          position: 3,
-          name: details.category_name || "املاک",
-          item: `https://boomlex.ir/${details.city_slug || "tehran"}/${details.category_eng_name || ""}`,
-        },
-        { "@type": "ListItem", position: 4, name: details.name || "آگهی", item: canonicalUrl },
-      ],
+      itemListElement: breadcrumbItems,
     };
 
     const agentSchema = cleanRealstate?.id
@@ -782,7 +789,7 @@ const WorkerSingle = (props) => {
       : null;
 
     return { listingSchema, breadcrumbSchema, agentSchema };
-  }, [seoData, details, images, cleanRealstate]);
+  }, [seoData, details, images, cleanRealstate, propertyPrice]);
 
   useEffect(() => {
     setIsNavigating(false);
@@ -855,8 +862,6 @@ const WorkerSingle = (props) => {
   }, [props.unavailableReason, props.__transientError]);
 
   const handlePropertyCall = async () => {
-    // Kept for backward compat — called from StaleListingModal's "تماس با مشاور"
-    // and from the drawer's onCallTracked. The actual tel: click happens in the drawer.
     const phone = cleanRealstate?.phone || details.cellphone;
 
     trackEvent(
@@ -879,10 +884,7 @@ const WorkerSingle = (props) => {
     }
   };
 
-  // New: guests log in first, then the ContactDrawer opens
-   // New: guests log in first, then the ContactDrawer opens
-   const handleContactClick = () => {
-    // ─── Analytics: contact intent fires for EVERYONE (before auth check) ───
+  const handleContactClick = () => {
     trackEvent(
       "contact_intent",
       {
@@ -895,7 +897,7 @@ const WorkerSingle = (props) => {
       props.__clientIp
     );
 
-    setIsAuthOpen(true); // نوار پایین را مخفی می‌کند
+    setIsAuthOpen(true);
     requireAuth(
       () => {
         setIsAuthOpen(false);
@@ -912,9 +914,6 @@ const WorkerSingle = (props) => {
       let favoriteItems = JSON.parse(favorited);
       if (!Array.isArray(favoriteItems)) favoriteItems = [];
 
-      // `isFavorite` reflects the state BEFORE the toggle, so:
-      //   isFavorite === true  → user is removing
-      //   isFavorite === false → user is adding
       const action = isFavorite ? "remove" : "add";
 
       if (isFavorite) {
@@ -929,7 +928,6 @@ const WorkerSingle = (props) => {
       Cookies.set("favorited", JSON.stringify(favoriteItems), { expires: 365 });
       setIsFavorite((prev) => !prev);
 
-      // ─── Analytics ───
       trackEvent(
         "listing_favorite",
         {
@@ -944,7 +942,6 @@ const WorkerSingle = (props) => {
   }, [isFavorite, details.id, props.__clientIp]);
 
   const handleShare = useCallback(async () => {
-    
     const shareUrl =
       typeof window !== "undefined"
         ? window.location.href
@@ -963,14 +960,12 @@ const WorkerSingle = (props) => {
     };
 
     try {
-      // ── 1. Native share (mobile + supported desktop browsers) ──
       if (
         typeof navigator !== "undefined" &&
         typeof navigator.share === "function"
       ) {
         await navigator.share(sharePayload);
 
-        // ─── Analytics: native share path ───
         trackEvent(
           "listing_share",
           {
@@ -982,7 +977,6 @@ const WorkerSingle = (props) => {
         return;
       }
 
-      // ── 2. Clipboard fallback ──
       if (
         typeof navigator !== "undefined" &&
         navigator.clipboard &&
@@ -992,7 +986,6 @@ const WorkerSingle = (props) => {
         setShareFeedback("لینک کپی شد");
         setTimeout(() => setShareFeedback(""), 2000);
 
-        // ─── Analytics: clipboard path ───
         trackEvent(
           "listing_share",
           {
@@ -1004,11 +997,9 @@ const WorkerSingle = (props) => {
         return;
       }
 
-      // ── 3. Prompt fallback ──
       if (typeof window !== "undefined") {
         window.prompt("لینک را کپی کنید:", shareUrl);
 
-        // ─── Analytics: prompt path ───
         trackEvent(
           "listing_share",
           {
@@ -1019,7 +1010,6 @@ const WorkerSingle = (props) => {
         );
       }
     } catch (error) {
-      // User cancelled the native share sheet — no analytics, that's correct.
       if (error && error.name !== "AbortError") {
         console.error("Share failed:", error);
       }
@@ -1110,7 +1100,6 @@ const WorkerSingle = (props) => {
     );
   }, [relateds]);
 
-  // ─── Transient error view (API timeout / 5xx / network — NOT a real 404) ───
   if (props.__transientError) {
     return (
       <>
@@ -1177,7 +1166,7 @@ const WorkerSingle = (props) => {
         <link rel="alternate" href={seoData.canonicalUrl} hrefLang="fa" />
 
         <meta property="og:locale" content="fa_IR" />
-        <meta property="og:type" content="article" />
+        <meta property="og:type" content="product" />
         <meta property="og:site_name" content={seoData.siteName} />
         <meta property="og:title" content={seoData.pageTitle} />
         <meta property="og:description" content={seoData.metaDescription} />
@@ -1200,23 +1189,21 @@ const WorkerSingle = (props) => {
         <meta name="theme-color" content="#7a97ff" />
       </Head>
 
-      <Script
+      {/* ✅ JSON-LD rendered in initial SSR HTML (NOT afterInteractive) */}
+      <script
         id="jsonld-listing"
         type="application/ld+json"
-        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.listingSchema) }}
       />
-      <Script
+      <script
         id="jsonld-breadcrumb"
         type="application/ld+json"
-        strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.breadcrumbSchema) }}
       />
       {structuredData.agentSchema && (
-        <Script
+        <script
           id="jsonld-agent"
           type="application/ld+json"
-          strategy="afterInteractive"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.agentSchema) }}
         />
       )}
@@ -1273,10 +1260,6 @@ const WorkerSingle = (props) => {
                     title={isFavorite ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
                     style={{
                       position: "static",
-                      top: "auto",
-                      right: "auto",
-                      left: "auto",
-                      bottom: "auto",
                       background: "white",
                       border: "none",
                       borderRadius: "50%",
@@ -1313,10 +1296,6 @@ const WorkerSingle = (props) => {
                     title="اشتراک‌گذاری"
                     style={{
                       position: "static",
-                      top: "auto",
-                      right: "auto",
-                      left: "auto",
-                      bottom: "auto",
                       background: "white",
                       border: "none",
                       borderRadius: "50%",
@@ -1420,8 +1399,6 @@ const WorkerSingle = (props) => {
                   )}
                 </div>
 
-   
-
                 <WorkerDetails
                   isFavorite={isFavorite}
                   onFavoriteToggle={toggleFavorite}
@@ -1444,67 +1421,44 @@ const WorkerSingle = (props) => {
                 </Box>
               )}
 
-{(details.neighborhood_min_price != null || details.neighborhood_max_price != null) && 
- ["خرید آپارتمان", "خرید خانه ویلایی",'خرید زمین مسکونی' ].some(term => details.category_name?.includes(term)) && (
-  <div style={{ marginTop: "16px", marginBottom: "16px" }}>
-    <NeighborhoodPriceCard
-      neighborhoodName={details.neighborhood_name || details.neighbourhood}
-      minPrice={details.neighborhood_min_price}
-      maxPrice={details.neighborhood_max_price}
-      updatedAt={details.neighborhood_price_updated_human}
-      variant="compact"
-    />
-  </div>
-)}
+              {(details.neighborhood_min_price != null || details.neighborhood_max_price != null) &&
+                ["خرید آپارتمان", "خرید خانه ویلایی", 'خرید زمین مسکونی'].some(term => details.category_name?.includes(term)) && (
+                  <div style={{ marginTop: "16px", marginBottom: "16px" }}>
+                    <NeighborhoodPriceCard
+                      neighborhoodName={details.neighborhood_name || details.neighbourhood}
+                      minPrice={details.neighborhood_min_price}
+                      maxPrice={details.neighborhood_max_price}
+                      updatedAt={details.neighborhood_price_updated_human}
+                      variant="compact"
+                    />
+                  </div>
+                )}
 
-                              {/* 👇 ADD THE CARD HERE 👇 */}
-    {/* {(details.neighborhood_min_price != null || details.neighborhood_max_price != null) && (
-      <div style={{ marginTop: "16px", marginBottom: "16px" }}>
-        <NeighborhoodPriceCard
-          neighborhoodName={details.neighborhood_name || details.neighbourhood}
-          minPrice={details.neighborhood_min_price}
-          maxPrice={details.neighborhood_max_price}
-          updatedAt={details.neighborhood_price_updated_human}
-          variant="compact" // 👈 Using compact mode here so it doesn't take up too much space on the listing page
-        />
-      </div>
-    )} */}
+              {propertyPrice &&
+                ["خرید آپارتمان", "خرید خانه ویلایی", "خرید ویلا"].some(term => details.category_name?.includes(term)) && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                    <RahnToEjarehCalculator propertyPrice={propertyPrice} listingId={details.id} />
+                    <LoanCalculatorCard
+                      propertyPrice={propertyPrice}
+                      listingId={details.id}
+                      cityCategory={details.city_category}
+                    />
+                  </div>
+                )}
 
-    {/* 👇 Rahn to Ejareh Calculator 👇 */}
-{/* {propertyPrice && details.category_name?.includes("خرید آپارتمان") && (
-  <RahnToEjarehCalculator propertyPrice={propertyPrice} />
-)} */}
-
-{propertyPrice && 
- ["خرید آپارتمان", "خرید خانه ویلایی", "خرید ویلا"].some(term => details.category_name?.includes(term)) && (
-  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-    <RahnToEjarehCalculator propertyPrice={propertyPrice} listingId={details.id} />
-    <LoanCalculatorCard 
-      propertyPrice={propertyPrice} 
-      listingId={details.id} 
-      cityCategory={details.city_category} // 👈 پاس دادن دسته‌بندی شهر از API
-    />
-  </div>
-)} 
-
-
-{/* 👇 Neighborhood Info Card 👇 */}
-{details.neighborhood_description && (
-  <NeighborhoodInfoCard
-    neighborhoodName={details.neighborhood_name || details.neighbourhood}
-    description={details.neighborhood_description}
-    neighborhoodSlug={details.neighborhood_slug}
-    citySlug={details.city_slug}
-  />
-)}
-
-
+              {details.neighborhood_description && (
+                <NeighborhoodInfoCard
+                  neighborhoodName={details.neighborhood_name || details.neighbourhood}
+                  description={details.neighborhood_description}
+                  neighborhoodSlug={details.neighborhood_slug}
+                  citySlug={details.city_slug}
+                />
+              )}
             </Grid>
           </Grid>
         </Box>
 
-        {/* {!contactOpen && (cleanRealstate?.phone || details.cellphone) && ( */}
-          {!contactOpen && !isAuthOpen && (cleanRealstate?.phone || details.cellphone) && (
+        {!contactOpen && !isAuthOpen && (cleanRealstate?.phone || details.cellphone) && (
           <Box
             sx={{
               display: { xs: "block", md: "none" },
@@ -1572,11 +1526,9 @@ const WorkerSingle = (props) => {
                   direction: "ltr",
                 }}
               >
-                
                 <span style={{ direction: "ltr", fontFamily: "monospace, iransans" }}>
                   {maskPhone(cleanRealstate?.phone || details.cellphone)}
                 </span>
-                {/* <span style={{ direction: "rtl" }}>تماس : </span> */}
               </span>
             </div>
           </Box>
@@ -1754,7 +1706,6 @@ const globalCache =
   globalThis.__workerPostCache ||
   (globalThis.__workerPostCache = new Map());
 
-// Dedupe SSR listing_view analytics per (ip, listing) within a short window.
 const globalViewDedupe =
   globalThis.__workerViewDedupe ||
   (globalThis.__workerViewDedupe = new Map());
@@ -1777,7 +1728,6 @@ function setCached(id, value) {
   }
 }
 
-// ─── Client-IP extraction ───
 function getClientIp(req) {
   const headers = req.headers || {};
 
@@ -1819,7 +1769,6 @@ function getClientIp(req) {
   return null;
 }
 
-// ─── First-party cookie parser ───
 function parseCookies(cookieHeader) {
   if (!cookieHeader) return {};
   return Object.fromEntries(
@@ -1830,12 +1779,10 @@ function parseCookies(cookieHeader) {
   );
 }
 
-// ─── Build the analytics context from the incoming browser request ───
 function buildClientContext(context, listingId) {
   const { req, query } = context;
   const cookies = parseCookies(req.headers.cookie);
 
-  // Read attribution cookie (referrer / UTM)
   let attribution = null;
   const rawAttr = cookies["ajur_attribution"];
   if (rawAttr) {
@@ -1856,11 +1803,10 @@ function buildClientContext(context, listingId) {
     pageUrl: `https://boomlex.ir/worker/${listingId}`,
     anonymousId: cookies["ajur_anonymous_id"] || null,
     sessionId: cookies["ajur_session_id"] || null,
-    attribution,   // ← ADD
+    attribution,
   };
 }
 
-// ─── Generic SSR event helper ───
 async function fireSsrEvent(eventName, payload, ctx) {
   const headers = {
     Accept: "application/json",
@@ -1878,7 +1824,6 @@ async function fireSsrEvent(eventName, payload, ctx) {
     ...(ctx.sessionId ? { "X-Client-Session-Id": ctx.sessionId } : {}),
   };
 
-  // Enrich payload with attribution if available
   const enrichedPayload = {
     ...payload,
     ...(ctx.attribution ? { attribution: ctx.attribution } : {}),
@@ -1898,7 +1843,6 @@ async function fireSsrEvent(eventName, payload, ctx) {
   );
 }
 
-// ─── Data fetch with retry ───
 async function fetchPostWithRetry(id) {
   let lastError = null;
 
@@ -1943,7 +1887,6 @@ export async function getServerSideProps(context) {
 
   const clientContext = buildClientContext(context, id);
 
-  // ─── DEBUG: SSR side ───
   // eslint-disable-next-line no-console
   console.log("[ssr] context resolved", {
     id,
@@ -1955,9 +1898,7 @@ export async function getServerSideProps(context) {
     arRealIp: context.req.headers["ar-real-ip"] || null,
     socketRemote: (context.req.socket && context.req.socket.remoteAddress) || null,
   });
-  // ─── END DEBUG ───
 
-  // Also set the legacy cookie (kept for backward compat, harmless if stripped).
   if (clientContext.clientIp) {
     res.setHeader(
       "Set-Cookie",
@@ -1965,7 +1906,6 @@ export async function getServerSideProps(context) {
     );
   }
 
-  // ─── Analytics: fire listing_view (deduped per ip+listing within a window) ───
   if (clientContext.clientIp || clientContext.userAgent) {
     const dedupeKey = `${clientContext.clientIp || "anon"}:${id}`;
     const now = Date.now();
@@ -1991,7 +1931,6 @@ export async function getServerSideProps(context) {
     }
   }
 
-  // -------- Cache hit path --------
   const cached = getCached(id);
 
   if (cached) {
@@ -2053,12 +1992,11 @@ export async function getServerSideProps(context) {
         premier_agent: cached.premier_agent || null,
         unavailableReason: null,
         staleWarning: status === 5,
-        __clientIp: clientContext.clientIp,   // ← passed to browser for click events
+        __clientIp: clientContext.clientIp,
       },
     };
   }
 
-  // -------- Cache miss path --------
   try {
     const data = await fetchPostWithRetry(id);
 
@@ -2126,7 +2064,7 @@ export async function getServerSideProps(context) {
         premier_agent: data.premier_agent || null,
         unavailableReason: null,
         staleWarning: status === 5,
-        __clientIp: clientContext.clientIp,   // ← passed to browser for click events
+        __clientIp: clientContext.clientIp,
       },
     };
   } catch (error) {
@@ -2134,13 +2072,10 @@ export async function getServerSideProps(context) {
 
     const status = error?.response?.status;
 
-    // Real 404 — the listing truly doesn't exist.
     if (status === 404) {
       return { notFound: true };
     }
 
-    // Transient failure (timeout, 5xx, network, rate limit) — do NOT
-    // fake a 404. Serve a no-store error page that lets the user retry.
     res.setHeader("Cache-Control", "no-store, must-revalidate");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.setHeader("X-Content-Type-Options", "nosniff");
