@@ -43,6 +43,16 @@ const cleanNumber = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 
+// Safely percent-encode URLs that may contain Persian/Arabic characters
+const safeEncodeUrl = (raw) => {
+  if (!raw || typeof raw !== "string") return null;
+  try {
+    return encodeURI(raw);
+  } catch {
+    return raw;
+  }
+};
+
 // Returns a valid ISO date string or null
 const toIsoDate = (value) => {
   if (!value) return null;
@@ -67,7 +77,7 @@ function normalizePremierAgent(raw) {
     name: cleanText(raw.name || ""),
     phone,
     title: cleanText(raw.title || ""),
-    avatar: raw.avatar || "",
+    avatar: safeEncodeUrl(raw.avatar) || "",
     share_percentage: raw.share_percentage ?? null,
   };
 }
@@ -596,7 +606,7 @@ const WorkerSingle = (props) => {
     const id = details.id || router.query.id;
     const canonicalUrl = id ? `https://boomlex.ir/worker/${id}` : "https://boomlex.ir";
 
-    const shareImage = details.thumb || "https://api.boomlex.ir/logo/og-default.jpg";
+    const shareImage = safeEncodeUrl(details.thumb) || "https://api.boomlex.ir/logo/og-default.jpg";
     const siteName = "بوملکس";
 
     return {
@@ -630,14 +640,17 @@ const WorkerSingle = (props) => {
     const imagesForSchema = Array.isArray(images)
       ? images
         .map((img) => {
-          if (typeof img === "string") return img;
-          return img?.url || img?.image || img?.thumb || null;
+          const raw = typeof img === "string" ? img : img?.url || img?.image || img?.thumb || null;
+          return safeEncodeUrl(raw);
         })
         .filter(Boolean)
       : [];
 
-    if (details.thumb && !imagesForSchema.includes(details.thumb)) {
-      imagesForSchema.unshift(details.thumb);
+    if (details.thumb) {
+      const encodedThumb = safeEncodeUrl(details.thumb);
+      if (encodedThumb && !imagesForSchema.includes(encodedThumb)) {
+        imagesForSchema.unshift(encodedThumb);
+      }
     }
 
     const propertyType = getPropertyType(details);
@@ -737,7 +750,7 @@ const WorkerSingle = (props) => {
       },
     };
 
-    // ✅ Product schema is the type Google Rich Results Test ACTUALLY detects for prices/offers
+    // Product schema is what Google Rich Results Test detects for prices/offers
     const productSchema = {
       "@context": "https://schema.org",
       "@type": "Product",
@@ -1185,7 +1198,14 @@ const WorkerSingle = (props) => {
         <link rel="dns-prefetch" href="https://api.boomlex.ir" />
         <link rel="preconnect" href="https://maps.googleapis.com" />
 
-        {details.thumb && <link rel="preload" as="image" href={details.thumb} fetchPriority="high" />}
+        {details.thumb && (
+          <link
+            rel="preload"
+            as="image"
+            href={safeEncodeUrl(details.thumb)}
+            fetchPriority="high"
+          />
+        )}
 
         <title>{seoData.pageTitle}</title>
         <meta name="description" content={seoData.metaDescription} />
@@ -1222,7 +1242,7 @@ const WorkerSingle = (props) => {
         <meta name="theme-color" content="#7a97ff" />
       </Head>
 
-      {/* ✅ JSON-LD rendered in initial SSR HTML (NOT afterInteractive) */}
+      {/* JSON-LD rendered in initial SSR HTML (NOT afterInteractive) */}
       <script
         id="jsonld-listing"
         type="application/ld+json"
