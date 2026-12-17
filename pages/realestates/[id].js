@@ -2285,178 +2285,202 @@ const RealestateSingle = ({
 
     return (
       <main dir="rtl">
-        <article
+                <article
           itemScope
           itemType="https://schema.org/ProfilePage"
         >
+          {/* تعریف کامل و استاندارد mainEntity برای ProfilePage */}
           <div
-            className={
-              Styles[
-              "realstate-items-wrapper"
-              ]
-            }
+            itemProp="mainEntity"
+            itemScope
+            itemType="https://schema.org/Person"
+            style={{ display: "contents" }}
           >
-            <div>
-              <Box
-                sx={{
-                  flexGrow: 1,
-                }}
-              >
-                <Grid
-                  container
-                  spacing={2}
-                >
-                  <Grid
-                    item
-                    md={2}
-                    xs={0}
-                  />
-
-                  <Grid
-                    item
-                    md={8}
-                    xs={12}
-                  >
-                    {renderRealstate()}
-                  </Grid>
-
-                  <Grid
-                    item
-                    md={2}
-                    xs={0}
-                  />
-                </Grid>
-              </Box>
-            </div>
-
-            {!contactOpen && (
+            {agentName && <meta itemProp="name" content={agentName} />}
+            {phone && <meta itemProp="telephone" content={phone} />}
+            {agentProfileImage && <link itemProp="image" href={agentProfileImage} />}
+            {cityName && (
               <div
-                className={
-                  Styles[
-                  "contact-wrapper"
-                  ]
-                }
-                style={{ 
-                  position: "fixed", 
-                  bottom: 0,         
-                  left: 0,           
-                  right: 0,          
-                  zIndex: 9999999,      
-                  background: "#fff", 
-                  padding: "10px 0",  
-                  margin: 0, 
-                  width: "100%", 
-                  display: "block",
-                  boxShadow: "0 -2px 10px rgba(0,0,0,0.05)" 
-                }}
+                itemProp="address"
+                itemScope
+                itemType="https://schema.org/PostalAddress"
+                style={{ display: "none" }}
               >
-                <Button
-                  fullWidth
-                  disabled={!phone}
-                  onClick={handleContactClick}
-                  variant="contained"
-                  aria-label={
-                    phone
-                      ? `نمایش شماره تماس ${agentName}`
-                      : "شماره تماس موجود نیست"
-                  }
-                  sx={{
-                    width: "90%", 
-                    margin: "0 auto", 
-                    display: "flex", 
-                    background: phone
-                      ? "linear-gradient(135deg, #0066cc 0%, #004a99 100%)"
-                      : "#e0e0e0",
-                    color: "#fff",
-                    borderRadius: "8px",
-                    padding: "8px 16px",
-                    minHeight: "44px",
-                    fontSize: "16px",
-                    fontWeight: "700",
-                    textTransform: "none",
-                    boxShadow: "none",
-                    transition: "all 0.2s ease",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                    "&:hover": {
-                      background: phone
-                        ? "linear-gradient(135deg, #0077ee 0%, #005bb5 100%)"
-                        : "#e0e0e0",
-                    },
-                  }}
-                >
-                  {/* White icon badge */}
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: "rgba(255,255,255,0.2)",
-                      borderRadius: "50%",
-                      width: 28,
-                      height: 28,
-                      flexShrink: 0,
-                    }}
-                  >
-                    <CallIcon style={{ fontSize: 16 }} />
-                  </span>
-
-                  <span
-                    style={{
-                      direction: "ltr",
-                      fontFamily: "monospace, iransans",
-                      letterSpacing: "0.5px",
-                      fontSize: 18,
-                    }}
-                  >
-                    {phone
-                      ? maskPhone(phone)
-                      : "شماره تماس ثبت نشده"}
-                  </span>
-                </Button>
+                <meta itemProp="addressLocality" content={cityName} />
               </div>
             )}
 
-            {renderCategoryButtons()}
-            {renderFilteringHeader()}
-            {renderSelectedFilters()}
-
-            <section
-              aria-labelledby="agent-properties-title"
-              style={{
-                maxWidth: 1200,
-                margin:
-                  "20px auto",
-                padding:
-                  "0 16px",
-              }}
+            <div
+              className={
+                Styles[
+                "realstate-items-wrapper"
+                ]
+              }
             >
-              <h2
-                id="agent-properties-title"
-                style={{
-                  textAlign:
-                    "right",
-                  fontSize: 20,
-                  fontWeight: 700,
-                  marginBottom: 20,
-                }}
-              >
-                {cityName
-                  ? `فایل‌های ملکی ${agentName} در ${cityName}`
-                  : `فایل‌های ملکی ${agentName}`}
-              </h2>
+              <div>
+                <Box
+                  sx={{
+                    flexGrow: 1,
+                  }}
+                >
+                  <Grid
+                    container
+                    spacing={2}
+                  >
+                    <Grid
+                      item
+                      md={2}
+                      xs={0}
+                    />
 
-              <div
+                    <Grid
+                      item
+                      md={8}
+                      xs={12}
+                    >
+                      {renderRealstate()}
+                    </Grid>
+
+                    <Grid
+                      item
+                      md={2}
+                      xs={0}
+                    />
+                  </Grid>
+                </Box>
+              </div>
+
+              {!contactOpen && (
+                <div
+                  className={
+                    Styles[
+                    "contact-wrapper"
+                    ]
+                  }
+                  style={{ 
+                    position: "fixed", 
+                    bottom: 0,         
+                    left: 0,           
+                    right: 0,          
+                    zIndex: 9999999,      
+                    background: "#fff", 
+                    padding: "10px 0",  
+                    margin: 0, 
+                    width: "100%", 
+                    display: "block",
+                    boxShadow: "0 -2px 10px rgba(0,0,0,0.05)" 
+                  }}
+                >
+                  <Button
+                    fullWidth
+                    disabled={!phone}
+                    onClick={handleContactClick}
+                    variant="contained"
+                    aria-label={
+                      phone
+                        ? `نمایش شماره تماس ${agentName}`
+                        : "شماره تماس موجود نیست"
+                    }
+                    sx={{
+                      width: "90%", 
+                      margin: "0 auto", 
+                      display: "flex", 
+                      background: phone
+                        ? "linear-gradient(135deg, #0066cc 0%, #004a99 100%)"
+                        : "#e0e0e0",
+                      color: "#fff",
+                      borderRadius: "8px",
+                      padding: "8px 16px",
+                      minHeight: "44px",
+                      fontSize: "16px",
+                      fontWeight: "700",
+                      textTransform: "none",
+                      boxShadow: "none",
+                      transition: "all 0.2s ease",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "8px",
+                      "&:hover": {
+                        background: phone
+                          ? "linear-gradient(135deg, #0077ee 0%, #005bb5 100%)"
+                          : "#e0e0e0",
+                      },
+                    }}
+                  >
+                    {/* White icon badge */}
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: "rgba(255,255,255,0.2)",
+                        borderRadius: "50%",
+                        width: 28,
+                        height: 28,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <CallIcon style={{ fontSize: 16 }} />
+                    </span>
+
+                    <span
+                      style={{
+                        direction: "ltr",
+                        fontFamily: "monospace, iransans",
+                        letterSpacing: "0.5px",
+                        fontSize: 18,
+                      }}
+                    >
+                      {phone
+                        ? maskPhone(phone)
+                        : "شماره تماس ثبت نشده"}
+                    </span>
+                  </Button>
+                </div>
+              )}
+
+              {renderCategoryButtons()}
+              {renderFilteringHeader()}
+              {renderSelectedFilters()}
+
+              <section
+                aria-labelledby="agent-properties-title"
                 style={{
-                  display: "flex",
+                  maxWidth: 1200,
+                  margin:
+                    "20px auto",
+                  padding:
+                    "0 16px",
                 }}
               >
-                {renderWorkers()}
-              </div>
-            </section>
+                <h2
+                  id="agent-properties-title"
+                  style={{
+                    textAlign:
+                      "right",
+                    fontSize: 20,
+                    fontWeight: 700,
+                    marginBottom: 20,
+                  }}
+                >
+                  {cityName
+                    ? `فایل‌های ملکی ${agentName} در ${cityName}`
+                    : `فایل‌های ملکی ${agentName}`}
+                </h2>
+
+                <div
+                  style={{
+                    display: "flex",
+                  }}
+                >
+                  {renderWorkers()}
+                </div>
+              </section>
+            </div>
           </div>
         </article>
+
+
       </main>
     );
   };
