@@ -237,32 +237,37 @@ export default function WorkerMedia({
     }
   }, [activeTab]);
 
-  // -------- Image URL optimizer --------
   const getOptimizedImageUrl = useCallback((url, size = "medium") => {
     if (!url || typeof url !== "string") return "";
-
-    try {
-      const params = new URLSearchParams();
-      if (size === "thumbnail") {
-        params.set("w", "300");
-        params.set("h", "200");
-      } else if (size === "medium") {
-        params.set("w", "800");
-        params.set("h", "600");
-      } else if (size === "large") {
-        params.set("w", "1200");
-        params.set("h", "900");
-      }
-      params.set("fm", "webp");
-      params.set("auto", "format");
-      return url.includes("?")
-        ? `${url}&${params.toString()}`
-        : `${url}?${params.toString()}`;
-    } catch (error) {
-      console.error("Error optimizing image URL:", error);
-      return url;
-    }
+    return url;
   }, []);
+
+  // -------- Image URL optimizer --------
+  // const getOptimizedImageUrl = useCallback((url, size = "medium") => {
+  //   if (!url || typeof url !== "string") return "";
+
+  //   try {
+  //     const params = new URLSearchParams();
+  //     if (size === "thumbnail") {
+  //       params.set("w", "300");
+  //       params.set("h", "200");
+  //     } else if (size === "medium") {
+  //       params.set("w", "800");
+  //       params.set("h", "600");
+  //     } else if (size === "large") {
+  //       params.set("w", "1200");
+  //       params.set("h", "900");
+  //     }
+  //     params.set("fm", "webp");
+  //     params.set("auto", "format");
+  //     return url.includes("?")
+  //       ? `${url}&${params.toString()}`
+  //       : `${url}?${params.toString()}`;
+  //   } catch (error) {
+  //     console.error("Error optimizing image URL:", error);
+  //     return url;
+  //   }
+  // }, []);
 
   // -------- Detect image orientation (LAZY — only current + neighbors) --------
   // FIX #1: only probe the visible window around mainImageIndex.
