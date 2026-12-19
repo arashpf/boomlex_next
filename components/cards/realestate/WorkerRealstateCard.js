@@ -7,6 +7,7 @@ import Link from "next/link";
 import Stars from "../../others/Stars";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CallIcon from "@mui/icons-material/Call";
+import CloseIcon from "@mui/icons-material/Close";
 import axios from "axios";
 
 import ContactDrawer from "../../workers/ContactDrawer";
@@ -37,6 +38,7 @@ export default function WorkerRealstateCard(props) {
 
   const { requireAuth } = useAuthGate();
   const [contactOpen, setContactOpen] = React.useState(false);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
 
   // Note: ContactDrawer expects a `details`-shaped object to read `details.cellphone`.
   // Realstate objects have `phone`, so we shim a minimal details object.
@@ -106,11 +108,35 @@ export default function WorkerRealstateCard(props) {
             direction: "rtl",
           }}
         >
-          <div style={{ position: "relative", width: 50, height: 50 }}>
+          {/* Avatar Container with Click-to-enlarge */}
+          <div
+            onClick={() => {
+              if (realstate?.profile_url) {
+                setPreviewOpen(true);
+              }
+            }}
+            title={realstate?.profile_url ? "کلیک برای مشاهده عکس بزرگ‌تر" : ""}
+            style={{
+              position: "relative",
+              width: 50,
+              height: 50,
+              cursor: realstate?.profile_url ? "pointer" : "default",
+            }}
+          >
             <Avatar
               alt={realstate?.name + " " + realstate?.family}
               src={realstate?.profile_url}
-              sx={{ width: 50, height: 50 }}
+              sx={{
+                width: 50,
+                height: 50,
+                transition: "transform 0.2s ease, box-shadow 0.2s ease",
+                "&:hover": realstate?.profile_url
+                  ? {
+                      transform: "scale(1.08)",
+                      boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+                    }
+                  : {},
+              }}
             />
 
             {realstate && realstate.is_verified && (
@@ -125,6 +151,7 @@ export default function WorkerRealstateCard(props) {
                   fontSize: 18,
                   boxSizing: "content-box",
                   padding: 2,
+                  zIndex: 2,
                 }}
               />
             )}
@@ -161,74 +188,34 @@ export default function WorkerRealstateCard(props) {
       <div
         style={{
           display: "flex",
-          gap: "10px", // slightly reduced from 12px to save space
+          gap: "10px",
           direction: "rtl",
           padding: "16px",
-          flexWrap: "nowrap", // FIX: Prevents buttons from falling to two lines
+          flexWrap: "nowrap",
           width: "100%",
           boxSizing: "border-box",
         }}
       >
-        {/* Call button — masked, auth-gated */}
-        {/* <button
-          type="button"
-          onClick={handleCallClick}
-          style={{
-            flex: 1,
-            padding: "12px 8px", // reduced horizontal padding
-            background: "#fff",
-            border: "1px solid #ddd",
-            borderRadius: "8px",
-            textAlign: "center",
-            fontWeight: "600",
-            color: "#222",
-            fontSize: "14px", // slightly reduced font size
-            cursor: "pointer",
-            transition: "all 0.2s",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 6,
-            fontFamily: "iransans, Arial, sans-serif",
-            whiteSpace: "nowrap", // FIX: Keeps text on one line
-            overflow: "hidden",
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = "#0066cc";
-            e.currentTarget.style.color = "#0066cc";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = "#ddd";
-            e.currentTarget.style.color = "#222";
-          }}
-          aria-label="نمایش شماره تماس"
-        >
-          <span style={{ direction: "ltr", fontFamily: "monospace, iransans" }}>
-            {maskPhone(realstate?.phone)}
-          </span>
-          <CallIcon style={{ fontSize: 18 }} />
-        </button> */}
-
-        {/* Agent Page Link — unchanged */}
+        {/* Agent Page Link */}
         <Link
           href={`/realestates/${realstate?.id}?slug=${realstate?.slug || ""}`}
           style={{
             flex: 1,
-            padding: "12px 8px", // reduced horizontal padding
+            padding: "12px 8px",
             background: "#0066cc",
             border: "1px solid #0066cc",
             borderRadius: "8px",
             fontWeight: "600",
             color: "#fff",
-            fontSize: "14px", // slightly reduced font size
+            fontSize: "14px",
             textAlign: "center",
             textDecoration: "none",
             cursor: "pointer",
             transition: "all 0.15s",
-            display: "flex", // added to center text perfectly
+            display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            whiteSpace: "nowrap", // FIX: Keeps text on one line
+            whiteSpace: "nowrap",
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.background = "#005bb5";
@@ -241,8 +228,100 @@ export default function WorkerRealstateCard(props) {
         </Link>
       </div>
 
+      {/* Image Preview Modal (Lightbox) */}
+      {previewOpen && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 999999,
+            backgroundColor: "rgba(0, 0, 0, 0.75)",
+            backdropFilter: "blur(4px)",
+            padding: "20px",
+            boxSizing: "border-box",
+          }}
+          onClick={() => setPreviewOpen(false)}
+        >
+          <div
+            style={{
+              position: "relative",
+              maxWidth: "90vw",
+              maxHeight: "85vh",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(false)}
+              aria-label="بستن"
+              style={{
+                position: "absolute",
+                top: -45,
+                right: 0,
+                background: "rgba(255, 255, 255, 0.2)",
+                border: "none",
+                borderRadius: "50%",
+                width: 36,
+                height: 36,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#fff",
+                cursor: "pointer",
+                transition: "background 0.2s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "rgba(255, 255, 255, 0.4)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "rgba(255, 255, 255, 0.2)";
+              }}
+            >
+              <CloseIcon style={{ fontSize: 22 }} />
+            </button>
+
+            {/* Enlarged Image */}
+            <img
+              src={realstate?.profile_url}
+              alt={`${realstate?.name || ""} ${realstate?.family || ""}`}
+              style={{
+                maxWidth: "100%",
+                maxHeight: "80vh",
+                borderRadius: "16px",
+                objectFit: "contain",
+                boxShadow: "0 10px 40px rgba(0, 0, 0, 0.5)",
+                background: "#fff",
+              }}
+            />
+
+            {/* Agent Name Tag */}
+            <div
+              style={{
+                marginTop: "12px",
+                color: "#fff",
+                fontSize: "15px",
+                fontWeight: "600",
+                textAlign: "center",
+                textShadow: "0 1px 4px rgba(0,0,0,0.6)",
+              }}
+            >
+              {realstate?.name} {realstate?.family}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Contact drawer (reveals full number + call/SMS) */}
-      {/* FIX: We wrap the Drawer in a container that forces it to the center of the page */}
       {contactOpen && (
         <div
           style={{
@@ -255,14 +334,12 @@ export default function WorkerRealstateCard(props) {
             alignItems: "center",
             justifyContent: "center",
             zIndex: 99999,
-            backgroundColor: "rgba(0, 0, 0, 0.5)", // Adds a nice dark backdrop
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
           }}
           onClick={(e) => {
-            // Close if clicking outside the modal
             if (e.target === e.currentTarget) setContactOpen(false);
           }}
         >
-          {/* We constrain the drawer's width and height so it acts like a modal */}
           <div
             style={{
               width: "90%",
