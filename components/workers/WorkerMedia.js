@@ -242,37 +242,7 @@ export default function WorkerMedia({
     return url;
   }, []);
 
-  // -------- Image URL optimizer --------
-  // const getOptimizedImageUrl = useCallback((url, size = "medium") => {
-  //   if (!url || typeof url !== "string") return "";
-
-  //   try {
-  //     const params = new URLSearchParams();
-  //     if (size === "thumbnail") {
-  //       params.set("w", "300");
-  //       params.set("h", "200");
-  //     } else if (size === "medium") {
-  //       params.set("w", "800");
-  //       params.set("h", "600");
-  //     } else if (size === "large") {
-  //       params.set("w", "1200");
-  //       params.set("h", "900");
-  //     }
-  //     params.set("fm", "webp");
-  //     params.set("auto", "format");
-  //     return url.includes("?")
-  //       ? `${url}&${params.toString()}`
-  //       : `${url}?${params.toString()}`;
-  //   } catch (error) {
-  //     console.error("Error optimizing image URL:", error);
-  //     return url;
-  //   }
-  // }, []);
-
   // -------- Detect image orientation (LAZY — only current + neighbors) --------
-  // FIX #1: only probe the visible window around mainImageIndex.
-  // Uses optimized WebP URL instead of the raw original to keep the
-  // prefetch small (mirrors what <img src> will actually load).
   useEffect(() => {
     if (!memoizedImages.length) return;
 
@@ -890,6 +860,8 @@ export default function WorkerMedia({
     (item, index) => {
       if (!item || !item.url) return null;
 
+      const isActive = index === mainImageIndex;
+
       return (
         <div
           className={`${Styles.imageContainer} ${isDragging ? Styles.dragging : ""}`}
@@ -915,7 +887,7 @@ export default function WorkerMedia({
               objectPosition: `${imagePosition.x}% ${imagePosition.y}%`,
               transform: "scale(1)",
             }}
-            loading={index === 0 ? "eager" : "lazy"}
+            loading={isActive ? "eager" : "lazy"}
             width="800"
             height="600"
             draggable="false"
@@ -978,44 +950,48 @@ export default function WorkerMedia({
     );
   }, [hasVideos, isVideoPlaying]);
 
-  // -------- Render main image content (CONTROLLED MOUNTING) --------
-  // FIX #2: only mount <img> for current + immediate neighbors.
-  // Everything else renders a light placeholder div — so the browser
-  // physically cannot download image #3+ until the user navigates.
+  // -------- Render main image content (ALL IMAGES IN DOM, LAZY) --------
   const renderImageContent = useCallback(() => {
     if (!memoizedImages || memoizedImages.length === 0) return null;
-
+  
     return (
       <div className={Styles.swiperContainer}>
-        <div className={Styles.mainImageWrapper}>
+        <div className={Styles.mainImageWrapper} style={{ position: "relative" }}>
           {memoizedImages.map((item, index) => {
             if (!item) return null;
-
+  
             const isActive = index === mainImageIndex;
-            const distance = Math.min(
-              Math.abs(index - mainImageIndex),
-              memoizedImages.length - Math.abs(index - mainImageIndex)
-            );
-            const shouldRender = distance <= 1;
-
+  
             return (
               <div
                 key={index}
-                style={{
-                  display: isActive ? "block" : "none",
-                  width: "100%",
-                  height: "100%",
-                  position: isActive ? "relative" : "absolute",
-                  top: 0,
-                  left: 0,
-                }}
+                style={
+                  isActive
+                    ? {
+                        // Active image stays in normal flow to preserve height/layout
+                        position: "relative",
+                        width: "100%",
+                        height: "100%",
+                        zIndex: 2,
+                        visibility: "visible",
+                        opacity: 1,
+                        pointerEvents: "auto",
+                      }
+                    : {
+                        // Inactive images are in DOM but hidden
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        height: "100%",
+                        zIndex: 1,
+                        visibility: "hidden",
+                        opacity: 0,
+                        pointerEvents: "none",
+                      }
+                }
               >
-                {shouldRender ? (
-                  renderImageSlide(item, index)
-                ) : (
-                  // Lightweight placeholder — no <img>, no network request
-                  <div className={Styles.slidePlaceholder} aria-hidden="true" />
-                )}
+                {renderImageSlide(item, index)}
               </div>
             );
           })}
