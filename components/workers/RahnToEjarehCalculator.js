@@ -213,7 +213,7 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <div style={{ 
           background: "#ffffff",
           border: "1px solid #e5e7eb",
@@ -224,7 +224,7 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
         }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#4b5563", marginBottom: 8 }}>
             <AccountBalanceWalletIcon fontSize="small" style={{ color: "#7a97ff" }} />
-            <span style={{ fontSize: 14, fontWeight: 600 }}>مبلغ ودیعه (پول پیش)</span>
+            <span style={{ fontSize: 14, fontWeight: 600 }}> پول پیش</span>
           </div>
           <div style={{ fontSize: 20, fontWeight: 800, color: "#1f2937" }}>
             {formatNumber(currentRahn)} <span style={{ fontSize: 14, fontWeight: 500 }}>تومان</span>
