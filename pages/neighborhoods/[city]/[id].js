@@ -21,13 +21,12 @@ import Link from "next/link";
 import axios from "axios";
 import CallIcon from "@mui/icons-material/Call";
 
-// 👇 آیکون‌های دسته‌بندی و دکمه
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import KeyIcon from "@mui/icons-material/Key";
 import HouseIcon from "@mui/icons-material/House";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import HomeWorkIcon from "@mui/icons-material/HomeWork";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack"; // برای دکمه Call to Action
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
 import AgentSwiper from "../../../components/swipers/AgentSwiper";
 import NeighborhoodPriceCard from "../../../components/cards/NeighborhoodPriceCard";
@@ -55,27 +54,17 @@ const generateMetaDescription = (details) => {
   let description = details.description || "";
   if (description.length > 160) return description.substring(0, 157) + "...";
   if (description.length < 50) {
-    return `${details.name} - ${details.category_name} در ${details.region || details.city}. برای مشاوره و راهنمایی در زمینه خرید، فروش و اجاره ملک در ${details.city}.`;
+    return `${details.name} در ${details.city_name || details.city || "ایران"}. اطلاعات محله، میانگین قیمت آپارتمان نوساز، دسته‌بندی‌ها و مشاورین املاک فعال در ${details.name} | بوملکس`;
   }
   return description;
 };
 
 const generatePageTitle = (details) => {
   if (details.seo_title) return details.seo_title;
-  const neighborhoodName = details.name || "";
-  const cityName = details.city_name || "";
-  if (neighborhoodName && cityName) {
-    return ` ${neighborhoodName}  -- بوملکس`;
-  }
-  return `${neighborhoodName || ""} -- بوملکس`;
-};
-
-const getPropertyType = (details) => {
-  const text = `${details.category_name || ""} ${details.name || ""}`.toLowerCase();
-  if (text.includes("آپارتمان") || text.includes("apartment")) return "Apartment";
-  if (text.includes("ویلا") || text.includes("villa")) return "House";
-  if (text.includes("خانه") || text.includes("house")) return "House";
-  return "Residence";
+  const neighborhoodName = cleanText(details.name || "");
+  const cityName = cleanText(details.city_name || "");
+  const base = neighborhoodName ? neighborhoodName : "محله";
+  return `${base}${cityName ? ` در ${cityName}` : ""} | بوملکس`.replace(/\s+/g, " ").trim();
 };
 
 // -------------------- Dynamic Components --------------------
@@ -100,14 +89,11 @@ const LocationNoSsr = dynamic(() => import("../../../components/map/Location"), 
   ),
 });
 
-// Import other components
 import WorkerRealstateCard from "../../../components/cards/realestate/WorkerRealstateCard";
 import Breadcrumb from "../../../components/common/Breadcrumb";
 
-// Styles
 import Styles from "../../../components/styles/WorkerSingle.module.css";
 
-// 👇 استایل کارت دسته‌بندی
 const CategoryCard = styled(Paper)(({ theme }) => ({
   padding: "24px",
   borderRadius: 16,
@@ -148,7 +134,6 @@ const WorkerSingle = (props) => {
 
   const router = useRouter();
 
-  // -------- Clean props (SSR-safe) --------
   const { details, cleanRealstate, images, videos, virtual_tours, properties, active_categories, related_agents } = useMemo(() => {
     const {
       details: rawDetails = {},
@@ -167,14 +152,16 @@ const WorkerSingle = (props) => {
       category_name: cleanText(rawDetails.category_name || ""),
       region: cleanText(rawDetails.region || ""),
       city: cleanText(rawDetails.city || ""),
+      city_name: cleanText(rawDetails.city_name || ""),
       neighbourhood: cleanText(rawDetails.neighbourhood || ""),
       address: cleanText(rawDetails.address || ""),
       description: cleanText(rawDetails.description || ""),
       seo_title: rawDetails.seo_title || "",
       seo_description: rawDetails.seo_description || "",
       seo_keywords: rawDetails.seo_keywords || "",
-      city_slug: rawDetails.city_slug || rawDetails.city || "tehran",
+      city_slug: rawDetails.city_slug || "",
       category_eng_name: rawDetails.category_eng_name || "",
+      eng_name: rawDetails.eng_name || "",
       latitude: rawDetails.latitude ?? null,
       longitude: rawDetails.longitude ?? null,
     };
@@ -199,75 +186,124 @@ const WorkerSingle = (props) => {
   const seoData = useMemo(() => {
     const pageTitle = generatePageTitle(details);
     const metaDescription = generateMetaDescription(details);
-    const keywords = details.seo_keywords || [details.name, details.category_name, details.city, details.region, details.neighbourhood, "املاک", "خرید", "فروش", "اجاره"].filter(Boolean).join("، ");
-    const canonicalUrl = `https://boomlex.ir/worker/${details.id}`;
-    const shareImage = details.thumb || "https://api.boomlex.ir/logo/og-default.jpg";
+    const keywords = details.seo_keywords || [
+      details.name,
+      details.neighbourhood,
+      details.city_name,
+      "محله",
+      "املاک",
+      "خرید",
+      "فروش",
+      "اجاره",
+      "میانگین قیمت",
+      "آپارتمان نوساز",
+    ].filter(Boolean).join("، ");
+
+    // 👇 FIX: prefer the city param from the URL over the API value
+    const citySlug = props.city || details.city_slug || "tehran";
+    const neighborhoodSlug = props.id || details.eng_name || "";
+
+    const canonicalUrl = `https://boomlex.ir/neighborhoods/${citySlug}/${neighborhoodSlug}`;
+
+    const shareImage =
+      details.thumb ||
+      (Array.isArray(images) && images[0]?.url) ||
+      "https://api.boomlex.ir/logo/og-default.jpg";
+
     const siteName = "بوملکس";
 
-    return { pageTitle, metaDescription, keywords, canonicalUrl, shareImage, siteName };
-  }, [details]);
+    return {
+      pageTitle,
+      metaDescription,
+      keywords,
+      canonicalUrl,
+      shareImage,
+      siteName,
+      citySlug,
+      neighborhoodSlug,
+    };
+  }, [details, images, props.city, props.id]);
 
   // -------- Schema JSON-LD --------
   const structuredData = useMemo(() => {
     const canonicalUrl = seoData.canonicalUrl;
-    const imagesForSchema = Array.isArray(images)
-      ? images.map((img) => (typeof img === "string" ? img : img?.url || img?.image || img?.thumb || null)).filter(Boolean)
-      : [];
-
-    if (details.thumb && !imagesForSchema.includes(details.thumb)) {
-      imagesForSchema.unshift(details.thumb);
-    }
-
-    const propertyType = getPropertyType(details);
-    const priceValue = cleanNumber(details.price) || cleanNumber(details.amount) || cleanNumber(details.specialvalue2) || null;
-    const lat = details.latitude !== null ? Number(details.latitude) : null;
-    const lng = details.longitude !== null ? Number(details.longitude) : null;
-    const hasGeo = Number.isFinite(lat) && Number.isFinite(lng);
-
-    const listingSchema = {
-      "@context": "https://schema.org",
-      "@type": "RealEstateListing",
-      "@id": `${canonicalUrl}#listing`,
-      "url": canonicalUrl,
-      "name": details.name || `${details.category_name} در ${details.city || ""}`.trim(),
-      "description": seoData.metaDescription,
-      ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
-      ...(details.created_at ? { datePosted: new Date(details.created_at).toISOString() } : {}),
-      ...(details.updated_at ? { dateModified: new Date(details.updated_at).toISOString() } : {}),
-      ...(details.address || details.city ? { address: { "@type": "PostalAddress", "streetAddress": details.address || details.neighbourhood || "", "addressLocality": details.city || "", "addressRegion": details.region || "", "addressCountry": "IR" } } : {}),
-      ...(hasGeo ? { geo: { "@type": "GeoCoordinates", "latitude": lat, "longitude": lng }, hasMap: `https://maps.google.com/?q=${lat},${lng}` } : {}),
-      "mainEntity": {
-        "@type": propertyType,
-        "name": details.name || undefined,
-        ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
-        ...(details.address || details.city ? { address: { "@type": "PostalAddress", "streetAddress": details.address || details.neighbourhood || "", "addressLocality": details.city || "", "addressRegion": details.region || "", "addressCountry": "IR" } } : {}),
-        ...(hasGeo ? { geo: { "@type": "GeoCoordinates", "latitude": lat, "longitude": lng } } : {}),
-      },
-      ...(priceValue ? { offers: { "@type": "Offer", "price": priceValue, "priceCurrency": "IRR", "availability": "https://schema.org/InStock", "url": canonicalUrl } } : {}),
-    };
+    const breadcrumbId = `${canonicalUrl}#breadcrumb`;
+    const placeId = `${canonicalUrl}#place`;
+    const webPageId = `${canonicalUrl}#page`;
 
     const breadcrumbSchema = {
-      "@context": "https://schema.org",
       "@type": "BreadcrumbList",
+      "@id": breadcrumbId,
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "خانه", item: "https://boomlex.ir" },
-        { "@type": "ListItem", position: 2, name: details.city || "تهران", item: `https://boomlex.ir/${details.city_slug || "tehran"}` },
-        { "@type": "ListItem", position: 3, name: details.category_name || "املاک", item: `https://boomlex.ir/${details.city_slug || "tehran"}/${details.category_eng_name || ""}` },
-        { "@type": "ListItem", position: 4, name: details.name || "آگهی", item: canonicalUrl },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: details.city_name || "شهر",
+          item: `https://boomlex.ir/${seoData.citySlug}`,
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: `محله‌های ${details.city_name || ""}`.trim(),
+          item: `https://boomlex.ir/neighborhoods/${seoData.citySlug}`,
+        },
+        {
+          "@type": "ListItem",
+          position: 4,
+          name: details.name || "محله",
+          item: canonicalUrl,
+        },
       ],
     };
 
-    const agentSchema = cleanRealstate?.id ? {
-      "@context": "https://schema.org",
-      "@type": "RealEstateAgent",
-      "@id": `${canonicalUrl}#agent`,
-      name: cleanRealstate.name || "مشاور املاک",
-      ...(cleanRealstate.phone ? { telephone: cleanRealstate.phone } : {}),
-      url: `https://boomlex.ir/realestates/${cleanRealstate.id}?slug=${cleanRealstate.slug || ""}`,
-    } : null;
+    const placeSchema = {
+      "@type": "Place",
+      "@id": placeId,
+      name: details.name || undefined,
+      description: seoData.metaDescription,
+      url: canonicalUrl,
+      ...(details.latitude && details.longitude
+        ? {
+            geo: {
+              "@type": "GeoCoordinates",
+              latitude: Number(details.latitude),
+              longitude: Number(details.longitude),
+            },
+          }
+        : {}),
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: details.city_name || details.city || "",
+        addressCountry: "IR",
+      },
+      ...(Array.isArray(images) && images.length
+        ? {
+            image: images
+              .map((img) => (typeof img === "string" ? img : img?.url || img?.image || null))
+              .filter(Boolean)
+              .slice(0, 5),
+          }
+        : {}),
+    };
 
-    return { listingSchema, breadcrumbSchema, agentSchema };
-  }, [seoData, details, images, cleanRealstate]);
+    const webPageSchema = {
+      "@type": "WebPage",
+      "@id": webPageId,
+      url: canonicalUrl,
+      name: seoData.pageTitle,
+      description: seoData.metaDescription,
+      inLanguage: "fa-IR",
+      isPartOf: { "@id": "https://boomlex.ir/#website" },
+      mainEntity: { "@id": placeId },
+      breadcrumb: { "@id": breadcrumbId },
+    };
+
+    return {
+      "@context": "https://schema.org",
+      "@graph": [webPageSchema, placeSchema, breadcrumbSchema],
+    };
+  }, [seoData, details, images]);
 
   useEffect(() => {
     try {
@@ -345,16 +381,20 @@ const WorkerSingle = (props) => {
         <link rel="dns-prefetch" href="https://api.boomlex.ir" />
         <link rel="preconnect" href="https://maps.googleapis.com" />
         {details.thumb && <link rel="preload" as="image" href={details.thumb} fetchPriority="high" />}
-        <title>{seoData.pageTitle} </title>
+
+        <title>{seoData.pageTitle}</title>
         <meta name="description" content={seoData.metaDescription} />
         <meta name="keywords" content={seoData.keywords} />
         <meta name="author" content={cleanRealstate?.name || seoData.siteName} />
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
         <meta name="googlebot" content="index, follow, max-image-preview:large" />
+
         <link rel="canonical" href={seoData.canonicalUrl} />
-        <link rel="alternate" href={seoData.canonicalUrl} hrefLang="fa" />
+        <link rel="alternate" href={seoData.canonicalUrl} hrefLang="fa-IR" />
+        <link rel="alternate" href={seoData.canonicalUrl} hrefLang="x-default" />
+
         <meta property="og:locale" content="fa_IR" />
-        <meta property="og:type" content="article" />
+        <meta property="og:type" content="website" />
         <meta property="og:site_name" content={seoData.siteName} />
         <meta property="og:title" content={seoData.pageTitle} />
         <meta property="og:description" content={seoData.metaDescription} />
@@ -363,23 +403,38 @@ const WorkerSingle = (props) => {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content={details.name || seoData.pageTitle} />
+
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={seoData.pageTitle} />
         <meta name="twitter:description" content={seoData.metaDescription} />
         <meta name="twitter:image" content={seoData.shareImage} />
-        {details.created_at && <meta property="article:published_time" content={new Date(details.created_at).toISOString()} />}
-        {details.updated_at && <meta property="article:modified_time" content={new Date(details.updated_at).toISOString()} />}
+
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
         <meta name="format-detection" content="telephone=yes" />
         <meta name="theme-color" content="#7a97ff" />
       </Head>
 
-      <Script id="jsonld-listing" type="application/ld+json" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.listingSchema) }} />
-      <Script id="jsonld-breadcrumb" type="application/ld+json" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.breadcrumbSchema) }} />
-      {structuredData.agentSchema && <Script id="jsonld-agent" type="application/ld+json" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.agentSchema) }} />}
+      <Script
+        id="jsonld-neighborhood"
+        type="application/ld+json"
+        strategy="beforeInteractive"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
 
       <div className={`${Styles["scroll-div"]} ${Styles["worker-single"]} worker-single-page`} style={{ margin: "10px 20px", minHeight: "100vh" }}>
-        <Breadcrumb persianCategory={details.category_name} englishCategory={details.category_eng_name} englishCity={details.city_slug} currentPage={details.name} />
+        <div style={{ marginBottom: 12, fontSize: 14, color: "#666" }}>
+          <Link href="/" style={{ color: "#666", textDecoration: "none" }}>خانه</Link>
+          <span style={{ margin: "0 8px" }}>›</span>
+          <Link href={`/${seoData.citySlug}`} style={{ color: "#666", textDecoration: "none" }}>
+            {details.city_name || details.city || "شهر"}
+          </Link>
+          <span style={{ margin: "0 8px" }}>›</span>
+          <Link href={`/neighborhoods/${seoData.citySlug}`} style={{ color: "#666", textDecoration: "none" }}>
+            محله‌های {details.city_name || ""}
+          </Link>
+          <span style={{ margin: "0 8px" }}>›</span>
+          <span style={{ color: "#7a97ff", fontWeight: 700 }}>{details.name}</span>
+        </div>
 
         <Box sx={{ flexGrow: 1 }}>
           <Grid container spacing={{ xs: 2, md: 3 }}>
@@ -400,7 +455,7 @@ const WorkerSingle = (props) => {
 
               {cleanRealstate.id && (
                 <Box sx={{ display: { xs: "none", md: "block" }, mt: 3 }}>
-                  <Link href={`/realestates/${cleanRealstate.id}?slug=${cleanRealstate.slug}`} passHref legacyBehavior prefetch={false}>
+                  <Link href={`/realestates/${cleanRealstate.id}`} passHref legacyBehavior prefetch={false}>
                     <MemoizedWorkerRealstateCard realstate={cleanRealstate} />
                   </Link>
                 </Box>
@@ -416,10 +471,16 @@ const WorkerSingle = (props) => {
 
                 <ComplexDetails isFavorite={isFavorite} onFavoriteToggle={toggleFavorite} details={details} properties={properties} realstate={cleanRealstate} />
               </div>
-              
+
               {(details.new_build_min_price != null || details.new_build_max_price != null) && (
                 <div style={{ marginBottom: "16px" }}>
-                  <NeighborhoodPriceCard neighborhoodName={details.name} minPrice={details.new_build_min_price} maxPrice={details.new_build_max_price} updatedAt={details.price_updated_at_human} variant="full" />
+                  <NeighborhoodPriceCard
+                    neighborhoodName={details.name}
+                    minPrice={details.new_build_min_price}
+                    maxPrice={details.new_build_max_price}
+                    updatedAt={details.price_updated_at_human}
+                    variant="full"
+                  />
                 </div>
               )}
 
@@ -432,7 +493,7 @@ const WorkerSingle = (props) => {
 
               {cleanRealstate.id && (
                 <Box sx={{ display: { xs: "block", md: "none" }, mt: 3 }}>
-                  <Link href={`/realestates/${cleanRealstate.id}?slug=${cleanRealstate.slug}`} passHref legacyBehavior prefetch={false}>
+                  <Link href={`/realestates/${cleanRealstate.id}`} passHref legacyBehavior prefetch={false}>
                     <MemoizedWorkerRealstateCard realstate={cleanRealstate} />
                   </Link>
                 </Box>
@@ -462,10 +523,9 @@ const WorkerSingle = (props) => {
           </DialogContent>
         </Dialog>
 
-        {/* 👇 بخش دسته‌بندی‌ها (Categories) 👇 */}
         <div style={{ marginTop: "50px", marginBottom: "40px" }}>
           <h2 className={Styles["title"]} style={{ fontSize: "22px", marginBottom: "20px", textAlign: "center", color: "#1f2937" }}>
-            جستجو در  {details.name}
+            جستجو در {details.name}
           </h2>
           {active_categories.length > 0 ? (
             <Grid container spacing={3} justifyContent="center">
@@ -473,29 +533,10 @@ const WorkerSingle = (props) => {
                 <Grid item xs={12} sm={6} md={4} key={cat.id}>
                   <a href={cat.url} style={{ textDecoration: "none", display: "block", height: "100%" }}>
                     <CategoryCard elevation={0}>
-                      <div style={{ marginBottom: 16 }}>
-                        {getCategoryIcon(cat.name)}
-                      </div>
-                      <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#374151", textAlign: "center" }}>
-                        {cat.name}
-                      </h3>
-                      <p style={{ margin: "8px 0 16px", fontSize: 14, color: "#7a97ff", fontWeight: 600 }}>
-                        {cat.total_count} آگهی فعال
-                      </p>
-                      {/* 👇 Call to Action Button 👇 */}
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          fontSize: 13,
-                          fontWeight: 700,
-                          color: "#7a97ff",
-                          padding: "6px 12px",
-                          borderRadius: 20,
-                          backgroundColor: "#f0f4ff",
-                        }}
-                      >
+                      <div style={{ marginBottom: 16 }}>{getCategoryIcon(cat.name)}</div>
+                      <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#374151", textAlign: "center" }}>{cat.name}</h3>
+                      <p style={{ margin: "8px 0 16px", fontSize: 14, color: "#7a97ff", fontWeight: 600 }}>{cat.total_count} آگهی فعال</p>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, color: "#7a97ff", padding: "6px 12px", borderRadius: 20, backgroundColor: "#f0f4ff" }}>
                         مشاهده ملک‌ها
                         <ArrowBackIcon style={{ fontSize: 16 }} />
                       </span>
@@ -511,7 +552,6 @@ const WorkerSingle = (props) => {
           )}
         </div>
 
-        {/* 👇 بخش مشاورین فعال (Agents) 👇 */}
         <div style={{ marginTop: "40px", marginBottom: "40px" }}>
           <h2 className={Styles["title"]} style={{ fontSize: "22px", marginBottom: "20px", textAlign: "center", color: "#1f2937" }}>
             مشاورین فعال بوملکس در {details.name}
@@ -549,12 +589,15 @@ const WorkerSingle = (props) => {
 };
 
 WorkerSingle.propTypes = {
+  city: PropTypes.string,
+  id: PropTypes.string,
   details: PropTypes.shape({
-    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     name: PropTypes.string,
     category_name: PropTypes.string,
     region: PropTypes.string,
     city: PropTypes.string,
+    city_name: PropTypes.string,
     neighbourhood: PropTypes.string,
     address: PropTypes.string,
     description: PropTypes.string,
@@ -568,11 +611,11 @@ WorkerSingle.propTypes = {
     updated_at: PropTypes.string,
     city_slug: PropTypes.string,
     category_eng_name: PropTypes.string,
+    eng_name: PropTypes.string,
     seo_title: PropTypes.string,
     seo_description: PropTypes.string,
     seo_keywords: PropTypes.string,
-    price_range: PropTypes.string,
-  }).isRequired,
+  }),
   images: PropTypes.array,
   videos: PropTypes.array,
   virtual_tours: PropTypes.array,
@@ -584,7 +627,7 @@ WorkerSingle.propTypes = {
 
 export async function getServerSideProps(context) {
   const { params, res } = context;
-  const id = params.id;
+  const { city, id } = params;
 
   res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
   res.setHeader("X-Robots-Tag", "index, follow");
@@ -604,6 +647,8 @@ export async function getServerSideProps(context) {
 
     return {
       props: {
+        city,
+        id,
         details: data.details || {},
         images: data.images || [],
         videos: data.videos || [],
@@ -615,7 +660,7 @@ export async function getServerSideProps(context) {
       },
     };
   } catch (error) {
-    console.error("Error fetching worker data:", error?.message || error);
+    console.error("Error fetching neighborhood data:", error?.message || error);
     return { notFound: true };
   }
 }
