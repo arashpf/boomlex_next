@@ -117,12 +117,12 @@ export default function FileRequest({
     justify-content: center;
     gap: 18px;
     padding: 24px 32px;
-    border: 1px solid rgba(185, 28, 28, 0.08);
+    border: 1px solid rgba(122, 151, 255, 0.12);
     border-radius: 20px;
     background: linear-gradient(
       135deg,
       rgba(255, 255, 255, 0.97),
-      rgba(255, 248, 248, 0.94)
+      rgba(245, 249, 255, 0.94)
     );
     box-shadow: 0 10px 30px rgba(17, 24, 39, 0.06);
     text-align: center;
@@ -149,7 +149,7 @@ export default function FileRequest({
   }
 
   .fr-highlight {
-    color: #c9363e;
+    color: #5a7eff;
     white-space: nowrap;
   }
 
@@ -199,8 +199,8 @@ export default function FileRequest({
 
   .fr-cta-primary {
     color: #fff;
-    background: linear-gradient(135deg, #c9363e, #a91f2a);
-    box-shadow: 0 6px 16px rgba(185, 28, 28, 0.16);
+    background: linear-gradient(135deg, #7a97ff, #5a7eff);
+    box-shadow: 0 6px 16px rgba(90, 126, 255, 0.2);
   }
 
   .fr-cta-call {
@@ -260,7 +260,6 @@ export default function FileRequest({
     }
   }
 `}</style>
-
     </section>
   );
 }

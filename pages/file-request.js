@@ -2,6 +2,8 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import Cookies from "js-cookie";
+import Head from 'next/head';
+import Script from 'next/script';
 import {
     Box,
     Button,
@@ -49,8 +51,6 @@ export default function FileRequestForm() {
     const depositRef = useRef(null);
     const rentRef = useRef(null);
 
-    // ─── Analytics: funnel tracking refs ───
-    // Guards so we don't double-fire on re-renders.
     const startedTrackedRef = useRef(false);
     const submittedTrackedRef = useRef(false);
     const verifiedTrackedRef = useRef(false);
@@ -171,7 +171,6 @@ export default function FileRequestForm() {
 
     const requestType = convertOptionToType(selectedOption);
 
-    // ─── Analytics: contact_form_started fires once on mount ───
     useEffect(() => {
         if (startedTrackedRef.current) return;
         startedTrackedRef.current = true;
@@ -286,7 +285,6 @@ export default function FileRequestForm() {
         setSubmitAttempted(false);
         setFieldErrors({});
 
-        // Reset funnel guards so a fresh submission is tracked.
         submittedTrackedRef.current = false;
         verifiedTrackedRef.current = false;
     };
@@ -323,7 +321,6 @@ export default function FileRequestForm() {
             setCodeSent(true);
             setVerifying(false);
 
-            // ─── Analytics: contact_form_submitted ───
             if (!submittedTrackedRef.current) {
                 submittedTrackedRef.current = true;
 
@@ -343,7 +340,6 @@ export default function FileRequestForm() {
                     has_description: !!(payload.description || "").trim(),
                     description_length: (payload.description || "").length,
                     has_name: !!payload.name,
-                    // Do NOT log the raw phone number (privacy)
                     phone_prefix: (payload.phone || "").slice(0, 4) || null,
                     property_request_id: res.data.property_request_id,
                 });
@@ -393,13 +389,11 @@ export default function FileRequestForm() {
         })
         .then((res) => {
             if (res.data.status === "success") {
-                // ─── Analytics: contact_form_verified ───
                 if (!verifiedTrackedRef.current) {
                     verifiedTrackedRef.current = true;
                     trackEvent("contact_form_verified", {
                         source: "file-request-page",
                         property_request_id: requestId,
-                        // The response body may carry useful IDs — log if present.
                         user_id: res.data.user_id ?? null,
                     });
                 }
@@ -415,8 +409,6 @@ export default function FileRequestForm() {
         setConfirmedPhone(toEnglishDigits(phone));
         setShowSuccessModal(true);
 
-        // ─── Analytics: contact_success ───
-        // Fired when the success modal is shown (the terminal state).
         trackEvent("contact_success", {
             source: "file-request-page",
             property_request_id: requestId,
@@ -430,385 +422,520 @@ export default function FileRequestForm() {
         resetForm();
     };
 
+    // ---------- SEO ----------
+    const canonicalUrl = "https://boomlex.ir/file-request";
+
+    const pageTitle = "درخواست فایل ملکی | مشاور املاک بوملکس در تهران و سایر شهرها";
+    const metaDescription = "ثبت درخواست فایل ملکی در بوملکس؛ کارشناسی فایل‌ها از خرید و فروش مسکونی تا اجاره صنعتی و اداری در استان تهران و سایر شهرها. یک بار بسپار، بقیه‌اش با مشاوران بوملکس.";
+    const metaKeywords = "درخواست فایل ملکی, مشاور املاک بوملکس, خرید خانه, فروش ملک, اجاره آپارتمان, اجاره صنعتی, املاک تهران, بوملکس";
+
+    const faqSchema = {
+        "@type": "FAQPage",
+        "@id": `${canonicalUrl}#faq`,
+        mainEntity: [
+            {
+                "@type": "Question",
+                name: "درخواست فایل ملکی در بوملکس چیست؟",
+                acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "در بوملکس می‌توانید به‌جای جستجوی طولانی، درخواست خود را ثبت کنید تا کارشناسان ما فایل‌های مناسب (خرید، فروش، رهن و اجاره، مسکونی، تجاری و صنعتی) را در استان تهران و سایر شهرها برای شما پیدا کنند.",
+                },
+            },
+            {
+                "@type": "Question",
+                name: "کارشناسی فایل‌ها در بوملکس شامل چه مواردی است؟",
+                acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "کارشناسی فایل‌ها شامل بررسی خرید و فروش مسکونی، اجاره مسکونی و تجاری، اجاره صنعتی و اداری و سایر نیازهای ملکی در تهران و شهرهای دیگر است.",
+                },
+            },
+            {
+                "@type": "Question",
+                name: "ثبت درخواست فایل چقدر زمان می‌برد؟",
+                acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "فرم درخواست فایل در کمتر از دو دقیقه تکمیل می‌شود و پس از تایید شماره موبایل، درخواست شما برای مشاوران بوملکس ارسال می‌شود.",
+                },
+            },
+        ],
+    };
+
+    const breadcrumbSchema = {
+        "@type": "BreadcrumbList",
+        "@id": `${canonicalUrl}#breadcrumb`,
+        itemListElement: [
+            { "@type": "ListItem", position: 1, name: "خانه", item: "https://boomlex.ir" },
+            { "@type": "ListItem", position: 2, name: "درخواست فایل", item: canonicalUrl },
+        ],
+    };
+
+    const webPageSchema = {
+        "@type": "WebPage",
+        "@id": `${canonicalUrl}#webpage`,
+        url: canonicalUrl,
+        name: pageTitle,
+        description: metaDescription,
+        inLanguage: "fa-IR",
+        isPartOf: { "@id": "https://boomlex.ir/#website" },
+        breadcrumb: { "@id": `${canonicalUrl}#breadcrumb` },
+        primaryImageOfPage: { "@id": `${canonicalUrl}#primaryimage` },
+        about: { "@id": `${canonicalUrl}#organization` },
+    };
+
+    const organizationSchema = {
+        "@type": "Organization",
+        "@id": `${canonicalUrl}#organization`,
+        name: "بوملکس",
+        url: "https://boomlex.ir",
+        logo: "https://boomlex.ir/logo/ajur.png",
+        areaServed: [
+            { "@type": "State", name: "تهران" },
+            { "@type": "Country", name: "ایران" },
+        ],
+    };
+
+    const imageSchema = {
+        "@type": "ImageObject",
+        "@id": `${canonicalUrl}#primaryimage`,
+        url: "https://boomlex.ir/logo/ajour-meta-image.jpg",
+        width: 1080,
+        height: 702,
+        caption: "درخواست فایل ملکی بوملکس",
+    };
+
+    const structuredData = {
+        "@context": "https://schema.org",
+        "@graph": [webPageSchema, organizationSchema, imageSchema, breadcrumbSchema, faqSchema],
+    };
+
     return (
-        <Box
-            sx={{
-                minHeight: '100vh',
-                backgroundColor: '#fff',
-                py: 6,
-                px: 2,
-                direction: 'rtl',
-            }}
-        >
+        <ThemeProvider theme={theme}>
+            <Head>
+                <title>{pageTitle}</title>
+                <meta name="description" content={metaDescription} />
+                <meta name="keywords" content={metaKeywords} />
+                <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+                <link rel="canonical" href={canonicalUrl} />
+                <link rel="alternate" href={canonicalUrl} hrefLang="fa-IR" />
+                <link rel="alternate" href={canonicalUrl} hrefLang="x-default" />
+
+                <meta property="og:locale" content="fa_IR" />
+                <meta property="og:type" content="website" />
+                <meta property="og:site_name" content="بوملکس" />
+                <meta property="og:title" content={pageTitle} />
+                <meta property="og:description" content={metaDescription} />
+                <meta property="og:url" content={canonicalUrl} />
+                <meta property="og:image" content="https://boomlex.ir/logo/ajour-meta-image.jpg" />
+                <meta property="og:image:width" content="1080" />
+                <meta property="og:image:height" content="702" />
+                <meta property="og:image:alt" content="درخواست فایل ملکی بوملکس" />
+
+                <meta name="twitter:card" content="summary_large_image" />
+                <meta name="twitter:title" content={pageTitle} />
+                <meta name="twitter:description" content={metaDescription} />
+                <meta name="twitter:image" content="https://boomlex.ir/logo/ajour-meta-image.jpg" />
+
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+                <meta name="theme-color" content="#7a97ff" />
+            </Head>
+
+            <Script
+                id="jsonld-file-request"
+                type="application/ld+json"
+                strategy="beforeInteractive"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+            />
+
             <Box
+                component="main"
                 sx={{
-                    maxWidth: 600,
-                    mx: 'auto',
+                    minHeight: '100vh',
                     backgroundColor: '#fff',
-                    p: 3,
-                    borderRadius: 2,
+                    py: 6,
+                    px: 2,
+                    direction: 'rtl',
                 }}
             >
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-                    <Button
-                        onClick={() => {
-                            if (codeSent) {
-                                setCodeSent(false);
-                            } else if (typeof window !== 'undefined') {
-                                window.history.back();
-                            }
-                        }}
-                        sx={{
-                            textTransform: 'none',
-                            color: '#bc323a',
-                            fontWeight: 600,
-                            fontSize: 14,
-                            '&:hover': {
-                                backgroundColor: '#fef0f1',
-                            }
-                        }}
-                    >
-                        ← بازگشت
-                    </Button>
-                </Box>
+                <Box
+                    sx={{
+                        maxWidth: 600,
+                        mx: 'auto',
+                        backgroundColor: '#fff',
+                        p: 3,
+                        borderRadius: 2,
+                    }}
+                >
+                    {/* Visible brand intro for SEO + context */}
+                    <Box sx={{ textAlign: 'center', mb: 3 }}>
+                        <Typography component="h1" sx={{ fontWeight: 800, fontSize: 22, color: '#111827', mb: 1 }}>
+                            درخواست فایل ملکی — مشاور املاک بوملکس
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: '#555', lineHeight: 1.9 }}>
+                            کارشناسی فایل‌ها از خرید و فروش مسکونی تا اجاره صنعتی و ... در استان تهران و سایر شهرها
+                        </Typography>
+                    </Box>
 
-                {!codeSent && (
-                    <Typography
-                        variant="body2"
-                        sx={{
-                            mb: 3,
-                            p: 2,
-                            borderRadius: 1.5,
-                            backgroundColor: '#fff8f8',
-                            borderRight: '4px solid #bc323a',
-                            color: '#555',
-                            fontWeight: 500,
-                            lineHeight: 1.7
-                        }}
-                    >
-                        این درخواست به مشاوران بوملکس در شهر مورد نظر شما ارسال خواهد شد.
-                    </Typography>
-                )}
-
-                {!codeSent ? (
-                    <>
-                        <Grid container spacing={2} sx={{ mb: 3 }}>
-                            {options.map((option) => (
-                                <Grid item xs={6} sm={3} key={option}>
-                                    <Button
-                                        fullWidth
-                                        variant={selectedOption === option ? 'contained' : 'outlined'}
-                                        sx={{
-                                            fontWeight: 600,
-                                            backgroundColor: selectedOption === option ? '#bc323a' : undefined,
-                                            color: selectedOption === option ? '#fff' : '#bc323a',
-                                            borderColor: '#bc323a',
-                                            '&:hover': {
-                                                backgroundColor: selectedOption === option ? '#a72b32' : '#fef0f1',
-                                                color: selectedOption === option ? '#fff' : '#a72b32',
-                                            },
-                                        }}
-                                        onClick={() => handleOptionClick(option)}
-                                    >
-                                        {option}
-                                    </Button>
-                                </Grid>
-                            ))}
-                        </Grid>
-
-                        <div ref={nameRef} />
-                        {submitAttempted && fieldErrors.name && (
-                            <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.name}</Typography>
-                        )}
-                        <TextField
-                            fullWidth
-                            label="نام شما"
-                            value={name}
-                            onChange={(e) => {
-                                setName(e.target.value);
-                                updateFieldError('name', e.target.value);
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+                        <Button
+                            onClick={() => {
+                                if (codeSent) {
+                                    setCodeSent(false);
+                                } else if (typeof window !== 'undefined') {
+                                    window.history.back();
+                                }
                             }}
-                            sx={{ mb: 2 }}
-                        />
-
-                        <div ref={cityRef} />
-                        {submitAttempted && fieldErrors.city && (
-                            <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.city}</Typography>
-                        )}
-                        <Autocomplete
-                            fullWidth
-                            options={cities}
-                            getOptionLabel={(option) => option?.title || ''}
-                            value={selectedCity}
-                            onChange={(event, newValue) => {
-                                setSelectedCity(newValue);
-                                updateFieldError('city', newValue);
+                            sx={{
+                                textTransform: 'none',
+                                color: '#7a97ff',
+                                fontWeight: 600,
+                                fontSize: 14,
+                                '&:hover': {
+                                    backgroundColor: '#eef2ff',
+                                }
                             }}
-                            renderInput={(params) => (
-                                <TextField {...params} label="شهر" placeholder="انتخاب شهر" />
+                        >
+                            ← بازگشت
+                        </Button>
+                    </Box>
+
+                    {!codeSent && (
+                        <Typography
+                            variant="body2"
+                            sx={{
+                                mb: 3,
+                                p: 2,
+                                borderRadius: 1.5,
+                                backgroundColor: '#f5f9ff',
+                                borderRight: '4px solid #7a97ff',
+                                color: '#555',
+                                fontWeight: 500,
+                                lineHeight: 1.7
+                            }}
+                        >
+                            این درخواست به مشاوران بوملکس در شهر مورد نظر شما ارسال خواهد شد.
+                        </Typography>
+                    )}
+
+                    {!codeSent ? (
+                        <>
+                            <Grid container spacing={2} sx={{ mb: 3 }}>
+                                {options.map((option) => (
+                                    <Grid item xs={6} sm={3} key={option}>
+                                        <Button
+                                            fullWidth
+                                            variant={selectedOption === option ? 'contained' : 'outlined'}
+                                            sx={{
+                                                fontWeight: 600,
+                                                backgroundColor: selectedOption === option ? '#7a97ff' : undefined,
+                                                color: selectedOption === option ? '#fff' : '#7a97ff',
+                                                borderColor: '#7a97ff',
+                                                '&:hover': {
+                                                    backgroundColor: selectedOption === option ? '#5a7eff' : '#eef2ff',
+                                                    color: selectedOption === option ? '#fff' : '#5a7eff',
+                                                },
+                                            }}
+                                            onClick={() => handleOptionClick(option)}
+                                        >
+                                            {option}
+                                        </Button>
+                                    </Grid>
+                                ))}
+                            </Grid>
+
+                            <div ref={nameRef} />
+                            {submitAttempted && fieldErrors.name && (
+                                <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.name}</Typography>
                             )}
-                            sx={{ mb: 2 }}
-                            noOptionsText="شهری پیدا نشد"
-                        />
+                            <TextField
+                                fullWidth
+                                label="نام شما"
+                                value={name}
+                                onChange={(e) => {
+                                    setName(e.target.value);
+                                    updateFieldError('name', e.target.value);
+                                }}
+                                sx={{ mb: 2 }}
+                            />
 
-                        <div ref={propertyTypeRef} />
-                        {submitAttempted && fieldErrors.propertyType && (
-                            <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.propertyType}</Typography>
-                        )}
-                        <Autocomplete
-                            fullWidth
-                            options={propertyOptions}
-                            value={propertyType}
-                            onChange={(event, newValue) => {
-                                setPropertyType(newValue);
-                                updateFieldError('propertyType', newValue);
-                            }}
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label="نوع ملک"
-                                    placeholder="انتخاب نوع ملک"
-                                />
+                            <div ref={cityRef} />
+                            {submitAttempted && fieldErrors.city && (
+                                <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.city}</Typography>
                             )}
-                            sx={{ mb: 2 }}
-                            noOptionsText="گزینه‌ای پیدا نشد"
-                        />
+                            <Autocomplete
+                                fullWidth
+                                options={cities}
+                                getOptionLabel={(option) => option?.title || ''}
+                                value={selectedCity}
+                                onChange={(event, newValue) => {
+                                    setSelectedCity(newValue);
+                                    updateFieldError('city', newValue);
+                                }}
+                                renderInput={(params) => (
+                                    <TextField {...params} label="شهر" placeholder="انتخاب شهر" />
+                                )}
+                                sx={{ mb: 2 }}
+                                noOptionsText="شهری پیدا نشد"
+                            />
 
-                        {(requestType === 'for_rent' || requestType === 'need_rent') ? (
-                            <Box sx={{ mb: 3, display: 'flex', gap: 2 }}>
-                                <Box sx={{ flex: 1 }}>
+                            <div ref={propertyTypeRef} />
+                            {submitAttempted && fieldErrors.propertyType && (
+                                <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.propertyType}</Typography>
+                            )}
+                            <Autocomplete
+                                fullWidth
+                                options={propertyOptions}
+                                value={propertyType}
+                                onChange={(event, newValue) => {
+                                    setPropertyType(newValue);
+                                    updateFieldError('propertyType', newValue);
+                                }}
+                                renderInput={(params) => (
                                     <TextField
-                                        label="ودیعه"
-                                        type="text"
-                                        value={deposit}
-                                        onChange={(e) => {
-                                            const val = toEnglishDigits(e.target.value).replace(/[^\d]/g, '');
-                                            setDeposit(val);
-                                            updateFieldError('deposit', val);
-                                        }}
-                                        fullWidth
-                                        placeholder="مبلغ ودیعه به تومان"
-                                        inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', dir: 'rtl' }}
+                                        {...params}
+                                        label="نوع ملک"
+                                        placeholder="انتخاب نوع ملک"
                                     />
-                                    {deposit && (
-                                        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, display: 'block', textAlign: 'right', direction: 'rtl', fontSize: '0.9rem' }}>
-                                            {numberToPersianText(deposit)} تومان
-                                        </Typography>
-                                    )}
+                                )}
+                                sx={{ mb: 2 }}
+                                noOptionsText="گزینه‌ای پیدا نشد"
+                            />
+
+                            {(requestType === 'for_rent' || requestType === 'need_rent') ? (
+                                <Box sx={{ mb: 3, display: 'flex', gap: 2 }}>
+                                    <Box sx={{ flex: 1 }}>
+                                        <TextField
+                                            label="ودیعه"
+                                            type="text"
+                                            value={deposit}
+                                            onChange={(e) => {
+                                                const val = toEnglishDigits(e.target.value).replace(/[^\d]/g, '');
+                                                setDeposit(val);
+                                                updateFieldError('deposit', val);
+                                            }}
+                                            fullWidth
+                                            placeholder="مبلغ ودیعه به تومان"
+                                            inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', dir: 'rtl' }}
+                                        />
+                                        {deposit && (
+                                            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, display: 'block', textAlign: 'right', direction: 'rtl', fontSize: '0.9rem' }}>
+                                                {numberToPersianText(deposit)} تومان
+                                            </Typography>
+                                        )}
+                                    </Box>
+                                    <Box sx={{ flex: 1 }}>
+                                        <TextField
+                                            label="اجاره"
+                                            type="text"
+                                            value={rent}
+                                            onChange={(e) => {
+                                                const val = toEnglishDigits(e.target.value).replace(/[^\d]/g, '');
+                                                setRent(val);
+                                                updateFieldError('rent', val);
+                                            }}
+                                            fullWidth
+                                            placeholder="مبلغ اجاره ماهانه به تومان"
+                                            inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', dir: 'rtl' }}
+                                        />
+                                        {rent && (
+                                            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, display: 'block', textAlign: 'right', direction: 'rtl', fontSize: '0.9rem' }}>
+                                                {numberToPersianText(rent)} تومان
+                                            </Typography>
+                                        )}
+                                    </Box>
                                 </Box>
-                                <Box sx={{ flex: 1 }}>
-                                    <TextField
-                                        label="اجاره"
-                                        type="text"
-                                        value={rent}
-                                        onChange={(e) => {
-                                            const val = toEnglishDigits(e.target.value).replace(/[^\d]/g, '');
-                                            setRent(val);
-                                            updateFieldError('rent', val);
-                                        }}
-                                        fullWidth
-                                        placeholder="مبلغ اجاره ماهانه به تومان"
-                                        inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', dir: 'rtl' }}
+                            ) : (
+                                <Box sx={{ mb: 4 }}>
+                                    <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
+                                        بودجه (اختیاری): از {formatToman(budgetRange[0])} تا{" "}
+                                        {budgetRange[1] >= 50000000000
+                                            ? "۵۰ میلیارد یا بیشتر"
+                                            : formatToman(budgetRange[1])}
+                                    </Typography>
+
+                                    <Slider
+                                        value={budgetRange}
+                                        onChange={(e, newValue) => setBudgetRange(newValue)}
+                                        valueLabelDisplay="off"
+                                        min={0}
+                                        max={50000000000}
+                                        step={500000000}
+                                        sx={{ color: '#7a97ff', width: '95%', mx: 'auto', display: 'block' }}
                                     />
-                                    {rent && (
-                                        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, display: 'block', textAlign: 'right', direction: 'rtl', fontSize: '0.9rem' }}>
-                                            {numberToPersianText(rent)} تومان
-                                        </Typography>
-                                    )}
                                 </Box>
-                            </Box>
-                        ) : (
+                            )}
+
                             <Box sx={{ mb: 4 }}>
                                 <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-                                    بودجه (اختیاری): از {formatToman(budgetRange[0])} تا{" "}
-                                    {budgetRange[1] >= 50000000000
-                                        ? "۵۰ میلیارد یا بیشتر"
-                                        : formatToman(budgetRange[1])}
+                                    متراژ (اختیاری): از {areaRange[0].toLocaleString('fa')} متر تا{" "}
+                                    {areaRange[1] >= 500 ? "۵۰۰ متر یا بیشتر" : `${areaRange[1].toLocaleString('fa')} متر`}
                                 </Typography>
-
                                 <Slider
-                                    value={budgetRange}
-                                    onChange={(e, newValue) => setBudgetRange(newValue)}
+                                    value={areaRange}
+                                    onChange={(e, newValue) => setAreaRange(newValue)}
                                     valueLabelDisplay="off"
                                     min={0}
-                                    max={50000000000}
-                                    step={500000000}
-                                    sx={{ color: '#bc323a', width: '95%', mx: 'auto', display: 'block' }}
+                                    max={500}
+                                    step={5}
+                                    sx={{ color: '#7a97ff', width: '95%', mx: 'auto', display: 'block' }}
                                 />
                             </Box>
-                        )}
 
-                        <Box sx={{ mb: 4 }}>
-                            <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-                                متراژ (اختیاری): از {areaRange[0].toLocaleString('fa')} متر تا{" "}
-                                {areaRange[1] >= 500 ? "۵۰۰ متر یا بیشتر" : `${areaRange[1].toLocaleString('fa')} متر`}
-                            </Typography>
-                            <Slider
-                                value={areaRange}
-                                onChange={(e, newValue) => setAreaRange(newValue)}
-                                valueLabelDisplay="off"
-                                min={0}
-                                max={500}
-                                step={5}
-                                sx={{ color: '#bc323a', width: '95%', mx: 'auto', display: 'block' }}
+                            <div ref={descriptionRef} />
+                            {submitAttempted && fieldErrors.description && (
+                                <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.description}</Typography>
+                            )}
+                            <TextField
+                                sx={{ mb: 2 }}
+                                label="توضیحات بیشتر"
+                                multiline
+                                fullWidth
+                                minRows={4}
+                                maxRows={10}
+                                placeholder={renderDescriptionHint()}
+                                value={description}
+                                onChange={(e) => {
+                                    setDescription(e.target.value);
+                                    updateFieldError('description', e.target.value);
+                                }}
                             />
-                        </Box>
 
-                        <div ref={descriptionRef} />
-                        {submitAttempted && fieldErrors.description && (
-                            <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.description}</Typography>
-                        )}
-                        <TextField
-                            sx={{ mb: 2 }}
-                            label="توضیحات بیشتر"
-                            multiline
-                            fullWidth
-                            minRows={4}
-                            maxRows={10}
-                            placeholder={renderDescriptionHint()}
-                            value={description}
-                            onChange={(e) => {
-                                setDescription(e.target.value);
-                                updateFieldError('description', e.target.value);
+                            <div ref={phoneRef} />
+                            {submitAttempted && fieldErrors.phone && (
+                                <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.phone}</Typography>
+                            )}
+                            <TextField
+                                type='tel'
+                                fullWidth
+                                label="شماره تماس"
+                                value={phone}
+                                onChange={(e) => {
+                                    const val = toEnglishDigits(e.target.value);
+                                    setPhone(val);
+                                    updateFieldError('phone', val);
+                                }}
+                                sx={{ mb: 3 }}
+                                placeholder='09*********'
+                            />
+
+                            <Box sx={{ maxWidth: 555, mx: 'auto', mt: 2 }}>
+                                <Button
+                                    fullWidth
+                                    variant="contained"
+                                    onClick={handleFormSubmit}
+                                    disabled={verifying}
+                                    sx={{ py: 1.5, fontWeight: 600, fontSize: 16, backgroundColor: '#7a97ff', '&:hover': { backgroundColor: '#5a7eff' } }}
+                                >
+                                    ادامه
+                                </Button>
+                            </Box>
+                        </>
+                    ) : (
+                        <Box
+                            sx={{
+                                maxWidth: 450,
+                                mx: 'auto',
+                                textAlign: 'center',
+                                py: 4,
+                                px: 2,
+                                border: '1px solid #f0f0f0',
+                                borderRadius: 3,
+                                boxShadow: '0 8px 24px rgba(0,0,0,0.04)'
                             }}
-                        />
+                        >
+                            <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: '#333' }}>
+                                کد تایید پیامکی را وارد کنید
+                            </Typography>
+                            <Typography variant="body2" sx={{ color: 'gray', mb: 3 }}>
+                                کد ۵ رقمی ارسال شده به شماره {phone} را وارد کنید
+                            </Typography>
 
-                        <div ref={phoneRef} />
-                        {submitAttempted && fieldErrors.phone && (
-                            <Typography color="error" variant="body2" sx={{ mb: 1, fontWeight: 500 }}>{fieldErrors.phone}</Typography>
-                        )}
-                        <TextField
-                            type='tel'
-                            fullWidth
-                            label="شماره تماس"
-                            value={phone}
-                            onChange={(e) => {
-                                const val = toEnglishDigits(e.target.value);
-                                setPhone(val);
-                                updateFieldError('phone', val);
-                            }}
-                            sx={{ mb: 3 }}
-                            placeholder='09*********'
-                        />
+                            <TextField
+                                fullWidth
+                                label="کد تایید"
+                                value={smsCode}
+                                onChange={(e) => setSmsCode(toEnglishDigits(e.target.value))}
+                                placeholder='- - - - -'
+                                inputProps={{
+                                    maxLength: 5,
+                                    style: { textAlign: 'center', letterSpacing: '0.5rem', fontWeight: 'bold', fontSize: '1.2rem' }
+                                }}
+                                sx={{ mb: 3 }}
+                            />
 
-                        <Box sx={{ maxWidth: 555, mx: 'auto', mt: 2 }}>
+                            <Grid container spacing={2} sx={{ mb: 2 }}>
+                                <Grid item xs={6}>
+                                    <Button
+                                        fullWidth
+                                        variant="outlined"
+                                        onClick={handleResendCode}
+                                        disabled={verifying}
+                                        sx={{
+                                            py: 1.2,
+                                            fontWeight: 600,
+                                            color: '#7a97ff',
+                                            borderColor: '#7a97ff',
+                                            '&:hover': { backgroundColor: '#eef2ff', borderColor: '#5a7eff', color: '#5a7eff' }
+                                        }}
+                                    >
+                                        ارسال مجدد کد
+                                    </Button>
+                                </Grid>
+                                <Grid item xs={6}>
+                                    <Button
+                                        fullWidth
+                                        variant="outlined"
+                                        onClick={() => setCodeSent(false)}
+                                        sx={{
+                                            py: 1.2,
+                                            fontWeight: 600,
+                                            color: '#666',
+                                            borderColor: '#ccc',
+                                            '&:hover': { backgroundColor: '#f9f9f9', borderColor: '#999' }
+                                        }}
+                                    >
+                                        ویرایش شماره
+                                    </Button>
+                                </Grid>
+                            </Grid>
+
                             <Button
                                 fullWidth
                                 variant="contained"
-                                onClick={handleFormSubmit}
-                                disabled={verifying}
-                                sx={{ py: 1.5, fontWeight: 600, fontSize: 16, backgroundColor: '#bc323a', '&:hover': { backgroundColor: '#a72b32' } }}
+                                onClick={handleVerifyCode}
+                                sx={{
+                                    py: 1.5,
+                                    fontWeight: 700,
+                                    fontSize: 16,
+                                    backgroundColor: '#4caf50',
+                                    '&:hover': { backgroundColor: '#388e3c' }
+                                }}
                             >
-                                ادامه
+                                تایید کد و ثبت نهایی
                             </Button>
                         </Box>
-                    </>
-                ) : (
-                    <Box
-                        sx={{
-                            maxWidth: 450,
-                            mx: 'auto',
-                            textAlign: 'center',
-                            py: 4,
-                            px: 2,
-                            border: '1px solid #f0f0f0',
-                            borderRadius: 3,
-                            boxShadow: '0 8px 24px rgba(0,0,0,0.04)'
-                        }}
-                    >
-                        <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: '#333' }}>
-                            کد تایید پیامکی را وارد کنید
-                        </Typography>
-                        <Typography variant="body2" sx={{ color: 'gray', mb: 3 }}>
-                            کد ۵ رقمی ارسال شده به شماره {phone} را وارد کنید
-                        </Typography>
-
-                        <TextField
-                            fullWidth
-                            label="کد تایید"
-                            value={smsCode}
-                            onChange={(e) => setSmsCode(toEnglishDigits(e.target.value))}
-                            placeholder='- - - - -'
-                            inputProps={{
-                                maxLength: 5,
-                                style: { textAlign: 'center', letterSpacing: '0.5rem', fontWeight: 'bold', fontSize: '1.2rem' }
-                            }}
-                            sx={{ mb: 3 }}
-                        />
-
-                        <Grid container spacing={2} sx={{ mb: 2 }}>
-                            <Grid item xs={6}>
-                                <Button
-                                    fullWidth
-                                    variant="outlined"
-                                    onClick={handleResendCode}
-                                    disabled={verifying}
-                                    sx={{
-                                        py: 1.2,
-                                        fontWeight: 600,
-                                        color: '#bc323a',
-                                        borderColor: '#bc323a',
-                                        '&:hover': { backgroundColor: '#fef0f1', borderColor: '#a72b32', color: '#a72b32' }
-                                    }}
-                                >
-                                    ارسال مجدد کد
-                                </Button>
-                            </Grid>
-                            <Grid item xs={6}>
-                                <Button
-                                    fullWidth
-                                    variant="outlined"
-                                    onClick={() => setCodeSent(false)}
-                                    sx={{
-                                        py: 1.2,
-                                        fontWeight: 600,
-                                        color: '#666',
-                                        borderColor: '#ccc',
-                                        '&:hover': { backgroundColor: '#f9f9f9', borderColor: '#999' }
-                                    }}
-                                >
-                                    ویرایش شماره
-                                </Button>
-                            </Grid>
-                        </Grid>
-
-                        <Button
-                            fullWidth
-                            variant="contained"
-                            onClick={handleVerifyCode}
-                            sx={{
-                                py: 1.5,
-                                fontWeight: 700,
-                                fontSize: 16,
-                                backgroundColor: '#4caf50',
-                                '&:hover': { backgroundColor: '#388e3c' }
-                            }}
-                        >
-                            تایید کد و ثبت نهایی
-                        </Button>
-                    </Box>
-                )}
-            </Box>
-
-            <Modal open={showSuccessModal} onClose={resetFormAndCloseModal}>
-                <Box sx={{ maxWidth: 600, bgcolor: 'background.paper', p: 4, mx: 'auto', mt: 10, borderRadius: 2, direction: 'rtl' }}>
-                    <Grid container spacing={3}>
-                        <Grid item xs={12}>
-                            <Typography align="center" color="green" fontWeight={600} variant="h6">درخواست شما با موفقیت ثبت شد</Typography>
-                            <Typography variant="body2" sx={{ color: 'gray', mt: 2, lineHeight: 1.8, textAlign: 'justify' }}>
-                                در بعضی موارد به خاطر حجم بالای درخواست ها ممکن است تا ۴۸ ساعت زمان نیاز داشته باشیم
-                                تا درخواست شما را بررسی کنیم، لطفا شماره {confirmedPhone} را روشن و در دسترس داشته باشید.
-                            </Typography>
-                            <Typography align="center" sx={{ mt: 3, fontWeight: 500 }}>با تشکر از اعتماد شما، تیم بررسی فایل بوملکس</Typography>
-                        </Grid>
-                        <Grid item xs={12}>
-                            <Button fullWidth variant="contained" onClick={resetFormAndCloseModal} sx={{ backgroundColor: '#bc323a', '&:hover': { backgroundColor: '#a72b32' } }}>
-                                متوجه شدم
-                            </Button>
-                        </Grid>
-                    </Grid>
+                    )}
                 </Box>
-            </Modal>
-        </Box>
+
+                <Modal open={showSuccessModal} onClose={resetFormAndCloseModal}>
+                    <Box sx={{ maxWidth: 600, bgcolor: 'background.paper', p: 4, mx: 'auto', mt: 10, borderRadius: 2, direction: 'rtl' }}>
+                        <Grid container spacing={3}>
+                            <Grid item xs={12}>
+                                <Typography align="center" color="green" fontWeight={600} variant="h6">درخواست شما با موفقیت ثبت شد</Typography>
+                                <Typography variant="body2" sx={{ color: 'gray', mt: 2, lineHeight: 1.8, textAlign: 'justify' }}>
+                                    در بعضی موارد به خاطر حجم بالای درخواست ها ممکن است تا ۴۸ ساعت زمان نیاز داشته باشیم
+                                    تا درخواست شما را بررسی کنیم، لطفا شماره {confirmedPhone} را روشن و در دسترس داشته باشید.
+                                </Typography>
+                                <Typography align="center" sx={{ mt: 3, fontWeight: 500 }}>با تشکر از اعتماد شما، تیم بررسی فایل بوملکس</Typography>
+                            </Grid>
+                            <Grid item xs={12}>
+                                <Button fullWidth variant="contained" onClick={resetFormAndCloseModal} sx={{ backgroundColor: '#7a97ff', '&:hover': { backgroundColor: '#5a7eff' } }}>
+                                    متوجه شدم
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Box>
+                </Modal>
+            </Box>
+        </ThemeProvider>
     );
 }

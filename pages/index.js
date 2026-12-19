@@ -659,10 +659,10 @@ function Home(props) {
 
   const renderNeighborhoodSwiper = useCallback(() => {
     if (!theNeighborhoods || theNeighborhoods.length === 0) return null;
-
+  
     const goNext = () => neighborhoodSwiperRef.current?.slideNext();
     const goPrevious = () => neighborhoodSwiperRef.current?.slidePrev();
-
+  
     return (
       <Container maxWidth="xl" sx={{ py: 3 }}>
         <div className={styles.title}>
@@ -670,7 +670,7 @@ function Home(props) {
             <h2>محله‌های {persianCity}</h2>
           </Link>
         </div>
-
+  
         <Box
           sx={{
             position: "relative",
@@ -698,7 +698,7 @@ function Home(props) {
           >
             <KeyboardArrowLeftIcon />
           </IconButton>
-
+  
           <IconButton
             aria-label="محله بعدی"
             onClick={goNext}
@@ -719,16 +719,22 @@ function Home(props) {
           >
             <KeyboardArrowRightIcon />
           </IconButton>
-
+  
           <Swiper
-            modules={[FreeMode]}
+            // FreeMode حذف شد
             onSwiper={(swiper) => {
               neighborhoodSwiperRef.current = swiper;
             }}
-            freeMode={{ enabled: true, momentum: true }}
             grabCursor={true}
             slidesPerView="auto"
+            slidesPerGroup={1}
+            centeredSlides={true}
+            centeredSlidesBounds={true}
             spaceBetween={16}
+            resistance={true}
+            resistanceRatio={0.85}
+            watchOverflow={true}
+            threshold={5}
             style={{ padding: "10px 4px" }}
           >
             {theNeighborhoods.map((item) => {
