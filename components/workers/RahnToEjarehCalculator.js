@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useCallback } from "react";
+import React, { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { styled } from "@mui/material/styles";
 import Paper from "@mui/material/Paper";
 import Slider from "@mui/material/Slider";
@@ -18,7 +18,7 @@ const CardWrapper = styled(Paper)(({ theme }) => ({
   border: "1px solid #e6e9f0",
   backgroundColor: "#ffffff",
   direction: "rtl",
-  marginTop: "24px",
+  marginTop: 0,
   marginBottom: "24px",
   boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
 }));
@@ -42,21 +42,27 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
   const maxRahn = propertyPrice * 0.12;
   const baseRahn = (minRahn + maxRahn) / 2;
 
-  // مقادیر پایه
   const MIN_DEPOSIT_RATIO = 12; 
-  const CONVERSION_RATE = 3000000 / 100000000; // ۳ میلیون به ازای هر ۱۰۰ میلیون
-  
-  // محاسبه مرز خطر بر اساس فرمول شما
+  const CONVERSION_RATE = 3000000 / 100000000;
   const dangerZoneThreshold = (baseRahn * CONVERSION_RATE * MIN_DEPOSIT_RATIO) / (1 + CONVERSION_RATE * MIN_DEPOSIT_RATIO);
 
   const [currentRahn, setCurrentRahn] = useState(baseRahn);
   
-  // ─── منطق ردیابی با Debounce ۱۰ ثانیه ───
   const debounceTimerRef = useRef(null);
-  const lastTrackedValueRef = useRef(baseRahn); // برای جلوگیری از ارسال رکورد تکراری
+  const lastTrackedValueRef = useRef(baseRahn);
+
+  // 👇 ریست کردن اسلایدر و مقدار لاگ‌گیری هر بار که ملک تغییر کند یا کامپوننت مجدداً بارگذاری شود
+  useEffect(() => {
+    setCurrentRahn(baseRahn);
+    lastTrackedValueRef.current = baseRahn;
+    
+    // پاک کردن تایمر قبلی در صورت وجود
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+  }, [listingId, baseRahn]);
 
   const triggerTrackEvent = useCallback((value) => {
-    // اگر مقدار تغییر نکرده بود، لاگ نکن
     if (value === lastTrackedValueRef.current) return;
 
     const converted = baseRahn - value;
@@ -72,7 +78,7 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
         selected_rent: rent,
         converted_amount: converted,
         is_below_danger_zone: value < dangerZoneThreshold,
-        time_spent: 10 // نشان‌دهنده اینکه کاربر ۱۰ ثانیه روی این مقدار مکث کرده
+        time_spent: 10
       }
     );
     
@@ -81,29 +87,13 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
 
   const handleSliderChange = (event, newValue) => {
     setCurrentRahn(newValue);
-
-    // پاک کردن تایمر قبلی
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    // ست کردن تایمر جدید برای ۱۰ ثانیه (۱۰۰۰۰ میلی‌ثانیه)
-    debounceTimerRef.current = setTimeout(() => {
-      triggerTrackEvent(newValue);
-    }, 10000);
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(() => triggerTrackEvent(newValue), 10000);
   };
 
   const handleSliderChangeCommitted = (event, newValue) => {
-    // وقتی کاربر دستش را از روی اسلایدر برداشت، اگر تایمری مانده پاکش می‌کنیم
-    // تا فقط زمانی که ۱۰ ثانیه دست نگه داشت لاگ شود.
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-    
-    // ست کردن مجدد تایمر برای اطمینان از لاگ شدن بعد از ۱۰ ثانیه
-    debounceTimerRef.current = setTimeout(() => {
-      triggerTrackEvent(newValue);
-    }, 10000);
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(() => triggerTrackEvent(newValue), 10000);
   };
 
   const { convertedAmount, monthlyRent } = useMemo(() => {
@@ -112,7 +102,6 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
     return { convertedAmount: converted, monthlyRent: rent };
   }, [currentRahn, baseRahn]);
 
-  // آیا در مرز خطر هستیم؟
   const isBelowDangerZone = currentRahn < dangerZoneThreshold;
 
   const tooltipText = (
@@ -154,7 +143,6 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
         </div>
       </div>
 
-      {/* متن توضیح بالای اسلایدر */}
       <div style={{ background: "#f8faff", padding: "16px", borderRadius: 12, marginBottom: 24 }}>
         <p style={{ margin: 0, fontSize: 14, color: "#4b5563", lineHeight: 1.8 }}>
           بر اساس قیمت این ملک (<strong>{formatReadable(propertyPrice)} تومان</strong>)، ودیعه پایه این ملک بین{" "}
@@ -163,7 +151,6 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
         </p>
       </div>
 
-      {/* اسلایدر */}
       <Box sx={{ px: 2, mb: 2 }}>
         <Typography gutterBottom sx={{ fontSize: 14, fontWeight: 700, color: "#374151", mb: 2 }}>
           با تغییر اسلایدر، مبلغ ودیعه را کم و به اجاره اضافه کنید:
@@ -174,7 +161,7 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
             value={currentRahn}
             onChange={handleSliderChange}
             onChangeCommitted={handleSliderChangeCommitted}
-            min={0} // آزاد تا صفر
+            min={0}
             max={baseRahn}      
             step={10000000}     
             valueLabelDisplay="auto"
@@ -205,49 +192,59 @@ const RahnToEjarehCalculator = ({ propertyPrice, listingId }) => {
         </div>
       </Box>
 
-      {/* 👇 پیام هشدار مرز خطر (فقط وقتی از مرز رد شود نمایش داده می‌شود) 👇 */}
-      <div
-        style={{
-          height: "28px", // ارتفاع ثابت برای جلوگیری از Layout Shift
-          marginBottom: "16px",
-          opacity: isBelowDangerZone ? 1 : 0,
-          transition: "opacity 0.3s ease-in-out",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-end",
-          gap: "6px",
-          color: "#b91c1c", // رنگ قرمز تیره
-          fontSize: "12px",
-          fontWeight: 600,
-        }}
-      >
-        <WarningAmberIcon sx={{ fontSize: 16 }} />
-        <span>
-          بهتره حداقل {formatReadable(dangerZoneThreshold)} ودیعه رو در نظر بگیرید تا در طول سال به مشکل نخورید.
-        </span>
-      </div>
+      {isBelowDangerZone && (
+        <div
+          style={{
+            marginTop: "4px",
+            marginBottom: "16px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: "6px",
+            color: "#b91c1c",
+            fontSize: "12px",
+            fontWeight: 600,
+          }}
+        >
+          <WarningAmberIcon sx={{ fontSize: 16 }} />
+          <span>
+            بهتره حداقل {formatReadable(dangerZoneThreshold)} ودیعه رو در نظر بگیرید تا در طول سال به مشکل نخورید.
+          </span>
+        </div>
+      )}
 
-      <Divider sx={{ mb: 3 }} />
-
-      {/* نتایج */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-        <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: "16px", textAlign: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#166534", marginBottom: 8 }}>
-            <AccountBalanceWalletIcon fontSize="small" />
+        <div style={{ 
+          background: "#ffffff",
+          border: "1px solid #e5e7eb",
+          borderRadius: 12, 
+          padding: "16px", 
+          textAlign: "center",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.02)"
+        }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#4b5563", marginBottom: 8 }}>
+            <AccountBalanceWalletIcon fontSize="small" style={{ color: "#7a97ff" }} />
             <span style={{ fontSize: 14, fontWeight: 600 }}>مبلغ ودیعه (پول پیش)</span>
           </div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: "#15803d" }}>
-            {formatNumber(currentRahn)} <span style={{ fontSize: 14 }}>تومان</span>
+          <div style={{ fontSize: 20, fontWeight: 800, color: "#1f2937" }}>
+            {formatNumber(currentRahn)} <span style={{ fontSize: 14, fontWeight: 500 }}>تومان</span>
           </div>
         </div>
 
-        <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 12, padding: "16px", textAlign: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#9a3412", marginBottom: 8 }}>
-            <HomeWorkIcon fontSize="small" />
+        <div style={{ 
+          background: "#ffffff",
+          border: "1px solid #e5e7eb",
+          borderRadius: 12, 
+          padding: "16px", 
+          textAlign: "center",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.02)"
+        }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#4b5563", marginBottom: 8 }}>
+            <HomeWorkIcon fontSize="small" style={{ color: "#7a97ff" }} />
             <span style={{ fontSize: 14, fontWeight: 600 }}>اجاره ماهیانه</span>
           </div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: "#c2410c" }}>
-            {formatNumber(monthlyRent)} <span style={{ fontSize: 14 }}>تومان</span>
+          <div style={{ fontSize: 20, fontWeight: 800, color: "#1f2937" }}>
+            {formatNumber(monthlyRent)} <span style={{ fontSize: 14, fontWeight: 500 }}>تومان</span>
           </div>
         </div>
       </div>

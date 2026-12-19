@@ -68,7 +68,7 @@ export default function HeroSection({ scrollToSection, onDirectDownload, onDownl
               {/* <DownloadButton icon={<Download className="w-5 h-5" />} text="لینک مستقیم" onClick={() => onDirectDownload && onDirectDownload("https://api.boomlex.ir/download/ajur.apk", "direct")} /> */}
 
               {/* --- مایکت - غیرفعال --- */}
-              {/* <DownloadButton icon={<Smartphone className="w-5 h-5" />} text="مایکت" highlight onClick={() => onDirectDownload && onDirectDownload("https://myket.ir/app/com.Ajour", "myket")} /> */}
+              {/* <DownloadButton icon={<Smartphone className="w-5 h-5" />} text="مایکت" highlight onClick={() => onDirectDownload && onDirectDownload("https://myket.ir/app/com.Boomlex", "myket")} /> */}
 
               {/* --- بازار - فعال --- */}
               <DownloadButton
@@ -76,7 +76,7 @@ export default function HeroSection({ scrollToSection, onDirectDownload, onDownl
                 text="دانلود از کافه بازار"
                 highlight
                 green
-                onClick={() => onDirectDownload && onDirectDownload("https://cafebazaar.ir/app/com.Ajour", "bazaar")}
+                onClick={() => onDirectDownload && onDirectDownload("https://cafebazaar.ir/app/com.Boomlex", "bazaar")}
               />
             </div>
           </div>

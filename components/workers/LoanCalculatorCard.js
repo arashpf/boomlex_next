@@ -12,7 +12,6 @@ import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
-import Link from "next/link";
 import { trackEvent } from "../../lib/track";
 
 const CardWrapper = styled(Paper)(({ theme }) => ({
@@ -21,7 +20,7 @@ const CardWrapper = styled(Paper)(({ theme }) => ({
   border: "1px solid #e6e9f0",
   backgroundColor: "#ffffff",
   direction: "rtl",
-  marginTop: "24px",
+  marginTop: 0, // 👈 حذف فاصله از بالا
   marginBottom: "24px",
   boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
 }));
@@ -42,13 +41,11 @@ const formatReadable = (num) => {
 
 const LoanCalculatorCard = ({ propertyPrice, listingId, cityCategory = "small_city" }) => {
   const [isMarried, setIsMarried] = useState(false);
-  const [childrenCount, setChildrenCount] = useState(0); // 0, 1, 2, 3, 4 (4 means 4+)
-  const [infoModalOpen, setInfoModalOpen] = useState(false); // 👈 وضعیت مودال
+  const [childrenCount, setChildrenCount] = useState(0);
+  const [infoModalOpen, setInfoModalOpen] = useState(false);
 
-  // 👇 تنظیم قیمت هر برگه تسه (به هزار تومان)
   const tese_price = 149; 
 
-  // فرمول محاسبه اقساط (نرخ سود ۲۲.۵٪، ۱۴۴ ماه)
   const calculateInstallment = (loanAmount) => {
     if (loanAmount <= 0) return 0;
     const interestRate = 22.5;
@@ -59,7 +56,6 @@ const LoanCalculatorCard = ({ propertyPrice, listingId, cityCategory = "small_ci
     return (loanAmount * monthlyRate * x) / (x - 1);
   };
 
-  // محاسبه سقف وام بر اساس قوانین بانک مسکن
   const loanDetails = useMemo(() => {
     let baseLoan = 0;
     
@@ -163,7 +159,7 @@ const LoanCalculatorCard = ({ propertyPrice, listingId, cityCategory = "small_ci
               style={{
                 flex: 1, padding: "10px", borderRadius: 8, border: "1px solid",
                 borderColor: !isMarried ? "#7a97ff" : "#d1d5db",
-                background: !isMarried ? "#eef2ff" : "#fff",
+                background: "#fff", // 👈 پس‌زمینه سفید برای همه حالت‌ها (Flat)
                 color: !isMarried ? "#7a97ff" : "#6b7280",
                 fontWeight: 700, cursor: "pointer", transition: "all 0.2s"
               }}
@@ -175,7 +171,7 @@ const LoanCalculatorCard = ({ propertyPrice, listingId, cityCategory = "small_ci
               style={{
                 flex: 1, padding: "10px", borderRadius: 8, border: "1px solid",
                 borderColor: isMarried ? "#7a97ff" : "#d1d5db",
-                background: isMarried ? "#eef2ff" : "#fff",
+                background: "#fff", // 👈 پس‌زمینه سفید
                 color: isMarried ? "#7a97ff" : "#6b7280",
                 fontWeight: 700, cursor: "pointer", transition: "all 0.2s"
               }}
@@ -200,7 +196,7 @@ const LoanCalculatorCard = ({ propertyPrice, listingId, cityCategory = "small_ci
                   borderRadius: 8,
                   border: "1px solid",
                   borderColor: childrenCount === option.value ? "#7a97ff" : "#d1d5db",
-                  background: childrenCount === option.value ? "#eef2ff" : "#fff",
+                  background: "#fff", // 👈 پس‌زمینه سفید (Flat)
                   color: childrenCount === option.value ? "#7a97ff" : "#6b7280",
                   fontWeight: 700,
                   fontSize: 13,
@@ -228,28 +224,44 @@ const LoanCalculatorCard = ({ propertyPrice, listingId, cityCategory = "small_ci
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-          <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: "16px", textAlign: "center" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#166534", marginBottom: 8 }}>
-              <ReceiptLongIcon fontSize="small" />
+          {/* قسط ماهیانه — Flat Design */}
+          <div style={{ 
+            background: "#ffffff", 
+            border: "1px solid #e5e7eb", 
+            borderRadius: 12, 
+            padding: "16px", 
+            textAlign: "center",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.02)" 
+          }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#4b5563", marginBottom: 8 }}>
+              <ReceiptLongIcon fontSize="small" style={{ color: "#7a97ff" }} />
               <span style={{ fontSize: 14, fontWeight: 600 }}>قسط ماهیانه</span>
             </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: "#15803d" }}>
-              {formatNumber(loanDetails.monthlyInstallment)} <span style={{ fontSize: 14 }}>تومان</span>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "#1f2937" }}>
+              {formatNumber(loanDetails.monthlyInstallment)} <span style={{ fontSize: 14, fontWeight: 500 }}>تومان</span>
             </div>
           </div>
 
-          <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 12, padding: "16px", textAlign: "center" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#9a3412", marginBottom: 8 }}>
-              <AccountBalanceIcon fontSize="small" />
+          {/* مدت بازپرداخت — Flat Design */}
+          <div style={{ 
+            background: "#ffffff", 
+            border: "1px solid #e5e7eb", 
+            borderRadius: 12, 
+            padding: "16px", 
+            textAlign: "center",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.02)" 
+          }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#4b5563", marginBottom: 8 }}>
+              <AccountBalanceIcon fontSize="small" style={{ color: "#7a97ff" }} />
               <span style={{ fontSize: 14, fontWeight: 600 }}>مدت بازپرداخت</span>
             </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: "#c2410c" }}>
-              ۱۴۴ <span style={{ fontSize: 14 }}>ماه</span>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "#1f2937" }}>
+              ۱۴۴ <span style={{ fontSize: 14, fontWeight: 500 }}>ماه</span>
             </div>
           </div>
         </div>
 
-        {/* 👇 دکمه اطلاعات بیشتر 👇 */}
+        {/* دکمه اطلاعات بیشتر */}
         <button
           onClick={() => setInfoModalOpen(true)}
           style={{
@@ -274,9 +286,8 @@ const LoanCalculatorCard = ({ propertyPrice, listingId, cityCategory = "small_ci
         </button>
       </CardWrapper>
 
-      {/* 👇 مودال اطلاعات بیشتر 👇 */}
-            {/* 👇 مودال اطلاعات بیشتر (استایل مدرن) 👇 */}
-            <Dialog 
+      {/* مودال اطلاعات بیشتر */}
+      <Dialog 
         open={infoModalOpen} 
         onClose={() => setInfoModalOpen(false)} 
         maxWidth="md" 
@@ -284,17 +295,16 @@ const LoanCalculatorCard = ({ propertyPrice, listingId, cityCategory = "small_ci
         scroll="paper"
         sx={{ 
           "& .MuiDialog-paper": { 
-            borderRadius: "24px", // گرد کردن گوشه‌ها
-            boxShadow: "0 10px 40px rgba(0,0,0,0.1)", // سایه ملایم
-            overflow: "hidden" // جلوگیری از بیرون‌زدگی محتوا
+            borderRadius: "24px",
+            boxShadow: "0 10px 40px rgba(0,0,0,0.1)",
+            overflow: "hidden"
           },
           "& .MuiBackdrop-root": {
-            backgroundColor: "rgba(0, 0, 0, 0.4)", // تاریکی ملایم‌تر پشت مودال
-            backdropFilter: "blur(4px)" // افکت بلور
+            backgroundColor: "rgba(0, 0, 0, 0.4)",
+            backdropFilter: "blur(4px)"
           }
         }}
       >
-        {/* هدر مودال */}
         <div style={{ 
           display: "flex", 
           justifyContent: "space-between", 
@@ -318,7 +328,6 @@ const LoanCalculatorCard = ({ propertyPrice, listingId, cityCategory = "small_ci
           </IconButton>
         </div>
         
-        {/* محتوای مودال */}
         <DialogContent sx={{ p: { xs: 2, md: 4 }, direction: "rtl", color: "#4b5563", lineHeight: 1.9, fontSize: 14 }}>
           <h4 style={{ color: "#7a97ff", marginTop: 0, fontSize: 16 }}>۱. اوراق تسه (حق تقدم) چیست؟</h4>
           <p>

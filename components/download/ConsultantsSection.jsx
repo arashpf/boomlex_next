@@ -51,10 +51,15 @@ export default function ConsultantsSection() {
               <p>بوملکس بستری برای حرفه‌ای‌های املاک.</p>
               <p>مشاورین متخصص در بوملکس همیشه درحال جستجوی بهترین و به‌قیمت‌ترین ملک‌ها برای شما هستند.</p>
             </div>
-            <button className="mt-4 relative inline-flex items-center justify-center px-8 py-3 overflow-hidden font-bold text-white transition-all duration-300 bg-transparent border-2 border-white rounded-full hover:bg-white hover:text-red-600 group hover:scale-105 active:scale-95 whitespace-nowrap">
-              <span className="absolute inset-0 w-full h-full -mt-1 rounded-lg opacity-30 bg-gradient-to-b from-transparent via-transparent to-black"></span>
-              <span className="relative text-lg">برای دانلود کلیک کنید</span>
-            </button>
+            <a
+  href="https://cafebazaar.ir/app/com.Boomlex"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="mt-4 relative inline-flex items-center justify-center px-8 py-3 overflow-hidden font-bold text-white transition-all duration-300 bg-transparent border-2 border-white rounded-full hover:bg-white hover:text-[#7a97ff] group hover:scale-105 active:scale-95 whitespace-nowrap"
+>
+  <span className="absolute inset-0 w-full h-full -mt-1 rounded-lg opacity-30 bg-gradient-to-b from-transparent via-transparent to-black"></span>
+  <span className="relative text-lg">برای دانلود کلیک کنید</span>
+</a>
           </div>
         </div>
         {/* Mobile: Centered phone, title, button */}

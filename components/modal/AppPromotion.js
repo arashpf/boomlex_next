@@ -26,7 +26,7 @@ const AppPromotion = ({ triggerElements }) => {
         <h3>پین کردن آسان ملک شما</h3>
         <p>از طریق اپلیکیشن ما، به راحتی ملک خود را در تمامی مناطق ثبت کنید.</p>
         <img src="/promo.gif" alt="App Promotion" className={styles.promoGif} />
-        <a href="https://cafebazaar.ir/app/com.Ajour" className={styles.downloadBtn}>
+        <a href="https://cafebazaar.ir/app/com.Boomlex" className={styles.downloadBtn}>
           نصب اپلیکیشن
         </a>
       </div>

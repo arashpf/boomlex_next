@@ -80,25 +80,12 @@ const Footer = () => {
       if (base !== "/") router.push("/");
     };
 
-    const onClickSearch = () => {
-      const base =
-        router && router.asPath ? router.asPath.split("?")[0] : router.pathname;
-      if (base !== "/") router.push("/");
-    };
-
     const onClickFavorites = () => {
       const base =
         router && router.asPath ? router.asPath.split("?")[0] : router.pathname;
       if (base !== "/favorites") router.push("/favorites");
     };
 
-    const onClickMap = () => {
-      const base =
-        router && router.asPath ? router.asPath.split("?")[0] : router.pathname;
-      if (base !== "/map") router.push("/map");
-    };
-
-    // ─── افزودن: requires login (opens AuthModal for guests) ───
     const onClickNew = () => {
       requireAuth(
         () => {
@@ -112,7 +99,6 @@ const Footer = () => {
       );
     };
 
-    // ─── پروفایل: requires login (opens AuthModal for guests) ───
     const onClickMyDashboard = () => {
       requireAuth(
         () => {
@@ -125,17 +111,6 @@ const Footer = () => {
         },
         "برای مشاهده پنل شخصی وارد شوید"
       );
-    };
-
-    const onClickMarketing = () => {
-      var token = Cookies.get("id_token");
-      const base =
-        router && router.asPath ? router.asPath.split("?")[0] : router.pathname;
-      if (token) {
-        if (base !== "/marketing/single") router.push("/marketing/single");
-      } else {
-        if (base !== "/marketing") router.push("/marketing");
-      }
     };
 
     const footerNode = (
@@ -188,7 +163,7 @@ const Footer = () => {
               }}
             />
 
-            {/* active pill */}
+            {/* active pill — brand blue */}
             <div
               style={{
                 position: "absolute",
@@ -213,10 +188,10 @@ const Footer = () => {
                 boxShadow:
                   value === 2
                     ? "none"
-                    : "0 8px 20px rgba(185,39,46,0.14), inset 0 2px 6px rgba(255,255,255,0.06)",
+                    : "0 8px 20px rgba(122, 151, 255, 0.25), inset 0 2px 6px rgba(255,255,255,0.2)",
                 background:
-                  "linear-gradient(135deg, rgba(192,36,42,0.9), rgba(170,30,36,0.75))",
-                border: "1px solid rgba(255,255,255,0.06)",
+                  "linear-gradient(135deg, #7a97ff 0%, #5a7eff 100%)",
+                border: "1px solid rgba(255,255,255,0.15)",
                 zIndex: 2,
               }}
               aria-hidden
@@ -241,21 +216,8 @@ const Footer = () => {
                 padding: "6px 0",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
-                <HomeIcon
-                  style={{
-                    color: value === 0 ? "#fff" : "rgba(0,0,0,0.50)",
-                    fontSize: 26,
-                    transition: "color 220ms ease",
-                  }}
-                />
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                <HomeIcon style={{ color: value === 0 ? "#fff" : "rgba(0,0,0,0.50)", fontSize: 26, transition: "color 220ms ease" }} />
                 <span style={labelStyle(value === 0)}>خانه</span>
               </div>
             </div>
@@ -279,26 +241,13 @@ const Footer = () => {
                 padding: "6px 0",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
-                <FavoriteBorderIcon
-                  style={{
-                    color: value === 1 ? "#fff" : "rgba(0,0,0,0.50)",
-                    fontSize: 26,
-                    transition: "color 220ms ease",
-                  }}
-                />
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                <FavoriteBorderIcon style={{ color: value === 1 ? "#fff" : "rgba(0,0,0,0.50)", fontSize: 26, transition: "color 220ms ease" }} />
                 <span style={labelStyle(value === 1)}>موردعلاقه‌ها</span>
               </div>
             </div>
 
-            {/* 3 — افزودن جدید (center FAB) */}
+            {/* 3 — افزودن جدید (center FAB) — Minimal Blue Border Style */}
             <div
               onClick={() => {
                 setValue(2);
@@ -317,14 +266,7 @@ const Footer = () => {
                 padding: "6px 0",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
                 <div
                   style={{
                     position: "relative",
@@ -335,24 +277,26 @@ const Footer = () => {
                     justifyContent: "center",
                   }}
                 >
+                  {/* پس‌زمینه سفید با حاشیه آبی */}
                   <div
                     style={{
                       position: "absolute",
                       width: "100%",
                       height: "100%",
                       borderRadius: "50%",
-                      background:
-                        "linear-gradient(135deg, #ff3030, #d41c1c)",
-                      boxShadow: "0 6px 20px rgba(255, 48, 48, 0.4)",
+                      background: "#ffffff",
+                      border: "2.5px solid #7a97ff",
+                      boxShadow: "0 4px 12px rgba(122, 151, 255, 0.2)",
                     }}
                   />
+                  {/* آیکون بعلاوه آبی */}
                   <div style={{ position: "relative", zIndex: 1 }}>
                     <svg
-                      width="32"
-                      height="32"
+                      width="28"
+                      height="28"
                       viewBox="0 0 24 24"
                       fill="none"
-                      stroke="white"
+                      stroke="#7a97ff"
                       strokeWidth="2.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -383,17 +327,12 @@ const Footer = () => {
               onTouchStart={(e) => {
                 touchMovedRef.current = false;
                 e && e.stopPropagation && e.stopPropagation();
-                if (e.touches && e.touches[0])
-                  touchStartRef.current = e.touches[0].clientY;
+                if (e.touches && e.touches[0]) touchStartRef.current = e.touches[0].clientY;
               }}
               onTouchMove={(e) => {
                 if (!touchStartRef.current) return;
-                const currentY =
-                  e.touches && e.touches[0] ? e.touches[0].clientY : null;
-                if (
-                  currentY !== null &&
-                  Math.abs(currentY - touchStartRef.current) > 10
-                ) {
+                const currentY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+                if (currentY !== null && Math.abs(currentY - touchStartRef.current) > 10) {
                   touchMovedRef.current = true;
                 }
               }}
@@ -405,9 +344,7 @@ const Footer = () => {
                   setValue(3);
                   try {
                     const base =
-                      router && router.asPath
-                        ? router.asPath.split("?")[0]
-                        : router.pathname;
+                      router && router.asPath ? router.asPath.split("?")[0] : router.pathname;
                     if (base !== "/assistant") router.push("/assistant");
                   } catch (err) {}
                 }
@@ -422,28 +359,13 @@ const Footer = () => {
                 setValue(3);
                 try {
                   const base =
-                    router && router.asPath
-                      ? router.asPath.split("?")[0]
-                      : router.pathname;
+                    router && router.asPath ? router.asPath.split("?")[0] : router.pathname;
                   if (base !== "/assistant") router.push("/assistant");
                 } catch (err) {}
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
-                <AutoAwesomeIcon
-                  style={{
-                    color: value === 3 ? "#fff" : "rgba(0,0,0,0.50)",
-                    fontSize: 30,
-                    transition: "color 220ms ease",
-                  }}
-                />
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                <AutoAwesomeIcon style={{ color: value === 3 ? "#fff" : "rgba(0,0,0,0.50)", fontSize: 30, transition: "color 220ms ease" }} />
                 <span style={labelStyle(value === 3)}>ابزارها</span>
               </div>
             </div>
@@ -467,21 +389,8 @@ const Footer = () => {
                 padding: "6px 0",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
-                <PersonIcon
-                  style={{
-                    color: value === 4 ? "#fff" : "rgba(0,0,0,0.50)",
-                    fontSize: 26,
-                    transition: "color 220ms ease",
-                  }}
-                />
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                <PersonIcon style={{ color: value === 4 ? "#fff" : "rgba(0,0,0,0.50)", fontSize: 26, transition: "color 220ms ease" }} />
                 <span style={labelStyle(value === 4)}>پروفایل</span>
               </div>
             </div>
