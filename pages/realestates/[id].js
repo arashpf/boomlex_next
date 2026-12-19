@@ -1170,399 +1170,175 @@ const RealestateSingle = ({
     if (!pageAvailable) {
       return null;
     }
-
-    const personId =
-      `${canonical}#person`;
-
-    const agencyId =
-      `${canonical}#agency`;
-
-    const profileImageId =
-      `${canonical}#profile-image`;
-
-    const pageSchemaId =
-      `${canonical}#webpage`;
-
-    const breadcrumbId =
-      `${canonical}#breadcrumb`;
-
-    const listingsId =
-      `${canonical}#property-list`;
-
+  
+    const personId = `${canonical}#person`;
+    const profilePageId = `${canonical}#profilepage`;
+    const breadcrumbId = `${canonical}#breadcrumb`;
+    const listingsId = `${canonical}#property-list`;
+  
     const postalAddress = {
       "@type": "PostalAddress",
       addressCountry: "IR",
-
-      ...(cityName
-        ? {
-          addressLocality:
-            cityName,
-        }
-        : {}),
-
-      ...(neighborhoodName
-        ? {
-          addressRegion:
-            neighborhoodName,
-        }
-        : {}),
-
-      ...(address
-        ? {
-          streetAddress:
-            address,
-        }
-        : {}),
+      ...(cityName ? { addressLocality: cityName } : {}),
+      ...(neighborhoodName ? { addressRegion: neighborhoodName } : {}),
+      ...(address ? { streetAddress: address } : {}),
     };
-
-    const itemListElements =
-      allWorkers
-        .slice(0, 20)
-        .map(
-          (worker, index) => {
-            const workerUrl =
-              getWorkerUrl(worker);
-
-            return {
-              "@type": "ListItem",
-              position: index + 1,
-              name: getWorkerName(
-                worker
-              ),
-
-              ...(workerUrl
-                ? {
-                  url: workerUrl,
-                }
-                : {}),
-            };
-          }
-        );
-
+  
+    const itemListElements = allWorkers.slice(0, 20).map((worker, index) => {
+      const workerUrl = getWorkerUrl(worker);
+      return {
+        "@type": "ListItem",
+        position: index + 1,
+        name: getWorkerName(worker),
+        ...(workerUrl ? { url: workerUrl } : {}),
+      };
+    });
+  
+    // Breadcrumb — فقط آیتم‌هایی با name و item معتبر
+    const breadcrumbItems = [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "بوملکس",
+        item: SITE_URL,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "مشاورین املاک",
+        item: `${SITE_URL}/agents`,
+      },
+    ];
+  
+    if (cityName) {
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 3,
+        name: `مشاورین املاک ${cityName}`,
+        item: `${SITE_URL}/agents?city=${encodeURIComponent(cityName)}`,
+      });
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 4,
+        name: pageHeading,
+        item: canonical,
+      });
+    } else {
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 3,
+        name: pageHeading,
+        item: canonical,
+      });
+    }
+  
+    const breadcrumbSchema = {
+      "@type": "BreadcrumbList",
+      "@id": breadcrumbId,
+      itemListElement: breadcrumbItems,
+    };
+  
+    // ProfilePage — ساختار ساده و استاندارد
     const profilePageSchema = {
       "@type": "ProfilePage",
-      "@id": pageSchemaId,
+      "@id": profilePageId,
       url: canonical,
       name: seoData.title,
       headline: pageHeading,
-      description:
-        seoData.description,
+      description: seoData.description,
       inLanguage: "fa-IR",
-
-      isPartOf: {
-        "@id":
-          `${SITE_URL}/#website`,
-      },
-
-      // FIX: mainEntity is now explicitly defined and linked.
-      mainEntity: {
-        "@id": personId,
-      },
-
-      breadcrumb: {
-        "@id": breadcrumbId,
-      },
-
-      ...(agentProfileImage
-        ? {
-          primaryImageOfPage: {
-            "@id":
-              profileImageId,
-          },
-        }
-        : {}),
-
-      ...(realstate?.created_at
-        ? {
-          dateCreated:
-            realstate.created_at,
-        }
-        : {}),
-
-      ...(realstate?.updated_at
-        ? {
-          dateModified:
-            realstate.updated_at,
-        }
-        : {}),
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      mainEntity: { "@id": personId },
+      breadcrumb: { "@id": breadcrumbId },
+      ...(agentProfileImage ? { primaryImageOfPage: { "@id": `${canonical}#profile-image` } } : {}),
+      ...(realstate?.created_at ? { dateCreated: realstate.created_at } : {}),
+      ...(realstate?.updated_at ? { dateModified: realstate.updated_at } : {}),
     };
-
+  
+    // Person — بدون mainEntityOfPage برای جلوگیری از حلقه
     const personSchema = {
       "@type": "Person",
       "@id": personId,
       name: agentName,
       url: canonical,
       jobTitle: "مشاور املاک",
-      description:
-        seoData.description,
-
-      // FIX: Ensures the Person is fully recognized as the main entity.
-      mainEntityOfPage: {
-        "@id": pageSchemaId,
-      },
-
-      // SEO Enhancement: Explicitly list expertise.
-      knowsAbout: [
-        "Real Estate",
-        "املاک",
-        "مشاور املاک",
-      ],
-
-      ...(phone
-        ? {
-          telephone: phone,
-        }
-        : {}),
-
-      ...(agentProfileImage
-        ? {
-          image: {
-            "@id":
-              profileImageId,
-          },
-        }
-        : {}),
-
-      ...(agencyName
-        ? {
-          worksFor: {
-            "@id": agencyId,
-          },
-
-          affiliation: {
-            "@id": agencyId,
-          },
-        }
-        : {}),
-
-      ...(cityName
-        ? {
-          workLocation: {
-            "@type": "Place",
-            name: cityName,
-
-            ...(address
-              ? {
-                address:
-                  postalAddress,
-              }
-              : {}),
-          },
-        }
-        : {}),
-
-      subjectOf: {
-        "@id": listingsId,
-      },
+      description: seoData.description,
+      knowsAbout: ["Real Estate", "املاک", "مشاور املاک"],
+      ...(phone ? { telephone: phone } : {}),
+      ...(agentProfileImage ? { image: { "@id": `${canonical}#profile-image` } } : {}),
+      ...(agencyName ? { worksFor: { "@id": `${canonical}#agency` } } : {}),
+      ...(cityName ? {
+        workLocation: {
+          "@type": "Place",
+          name: cityName,
+          ...(address ? { address: postalAddress } : {}),
+        },
+      } : {}),
+      subjectOf: { "@id": listingsId },
     };
-
-    const agencySchema =
-      agencyName
-        ? {
-          "@type":
-            "RealEstateAgent",
-          "@id": agencyId,
-          name: agencyName,
-
-          ...(phone
-            ? {
-              telephone:
-                phone,
-            }
-            : {}),
-
-          ...(cityName ||
-            neighborhoodName ||
-            address
-            ? {
-              address:
-                postalAddress,
-            }
-            : {}),
-
-          ...(cityName
-            ? {
-              areaServed: {
-                "@type":
-                  "City",
-                name: cityName,
-              },
-            }
-            : {}),
-
-          ...(realstate?.latitude &&
-            realstate?.longitude
-            ? {
-              geo: {
-                "@type":
-                  "GeoCoordinates",
-                latitude:
-                  toNumber(
-                    realstate.latitude
-                  ),
-                longitude:
-                  toNumber(
-                    realstate.longitude
-                  ),
-              },
-            }
-            : {}),
-
-          employee: {
-            "@id": personId,
-          },
-        }
-        : null;
-
-    const profileImageSchema =
-      agentProfileImage
-        ? {
-          "@type":
-            "ImageObject",
-          "@id": profileImageId,
-          url: agentProfileImage,
-          contentUrl:
-            agentProfileImage,
-          name: agentImageAlt,
-          caption: agentImageAlt,
-          inLanguage: "fa-IR",
-          representativeOfPage:
-            true,
-
-          about: {
-            "@id": personId,
-          },
-        }
-        : null;
-
+  
+    // Agency — فقط اگر واقعاً وجود داشته باشد
+    const agencySchema = agencyName ? {
+      "@type": "RealEstateAgent",
+      "@id": `${canonical}#agency`,
+      name: agencyName,
+      ...(phone ? { telephone: phone } : {}),
+      ...(cityName || neighborhoodName || address ? { address: postalAddress } : {}),
+      ...(cityName ? { areaServed: { "@type": "City", name: cityName } } : {}),
+      ...(realstate?.latitude && realstate?.longitude ? {
+        geo: {
+          "@type": "GeoCoordinates",
+          latitude: toNumber(realstate.latitude),
+          longitude: toNumber(realstate.longitude),
+        },
+      } : {}),
+      employee: { "@id": personId },
+    } : null;
+  
+    const profileImageSchema = agentProfileImage ? {
+      "@type": "ImageObject",
+      "@id": `${canonical}#profile-image`,
+      url: agentProfileImage,
+      contentUrl: agentProfileImage,
+      name: agentImageAlt,
+      caption: agentImageAlt,
+      inLanguage: "fa-IR",
+      representativeOfPage: true,
+      about: { "@id": personId },
+    } : null;
+  
     const itemListSchema = {
       "@type": "ItemList",
       "@id": listingsId,
-
-      name: cityName
-        ? `فایل‌های ملکی ${agentName} در ${cityName}`
-        : `فایل‌های ملکی ${agentName}`,
-
-      numberOfItems:
-        itemListElements.length,
-
-      itemListOrder:
-        "https://schema.org/ItemListOrderAscending",
-
-      itemListElement:
-        itemListElements,
-
-      about: {
-        "@id": personId,
-      },
+      name: cityName ? `فایل‌های ملکی ${agentName} در ${cityName}` : `فایل‌های ملکی ${agentName}`,
+      numberOfItems: itemListElements.length,
+      itemListOrder: "https://schema.org/ItemListOrderAscending",
+      itemListElement: itemListElements,
+      about: { "@id": personId },
     };
-
-    const breadcrumbSchema = {
-      "@type":
-        "BreadcrumbList",
-      "@id": breadcrumbId,
-
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 1,
-          name: "بوملکس",
-          item: SITE_URL,
-        },
-        {
-          "@type": "ListItem",
-          position: 2,
-          name: "مشاورین املاک",
-          item:
-            `${SITE_URL}/agents`,
-        },
-
-        ...(cityName
-          ? [
-            {
-              "@type":
-                "ListItem",
-              position: 3,
-              name:
-                `مشاورین املاک ${cityName}`,
-
-              ...(realstate?.city
-                ?.slug
-                ? {
-                  item:
-                    `${SITE_URL}/agents/${encodeURIComponent(
-                      realstate
-                        .city
-                        .slug
-                    )}`,
-                }
-                : {}),
-            },
-            {
-              "@type":
-                "ListItem",
-              position: 4,
-              name: pageHeading,
-              item: canonical,
-            },
-          ]
-          : [
-            {
-              "@type":
-                "ListItem",
-              position: 3,
-              name: pageHeading,
-              item: canonical,
-            },
-          ]),
-      ],
-    };
-
+  
     return {
-      "@context":
-        "https://schema.org",
-
+      "@context": "https://schema.org",
       "@graph": [
         {
           "@type": "WebSite",
-          "@id":
-            `${SITE_URL}/#website`,
+          "@id": `${SITE_URL}/#website`,
           url: SITE_URL,
           name: "بوملکس",
           inLanguage: "fa-IR",
         },
-
         profilePageSchema,
         personSchema,
-
-        ...(agencySchema
-          ? [agencySchema]
-          : []),
-
-        ...(profileImageSchema
-          ? [profileImageSchema]
-          : []),
-
+        ...(agencySchema ? [agencySchema] : []),
+        ...(profileImageSchema ? [profileImageSchema] : []),
         itemListSchema,
         breadcrumbSchema,
       ],
     };
   }, [
-    address,
-    agentImageAlt,
-    agentName,
-    agentProfileImage,
-    agencyName,
-    allWorkers,
-    canonical,
-    cityName,
-    neighborhoodName,
-    pageAvailable,
-    pageHeading,
-    phone,
-    realstate,
-    seoData.description,
-    seoData.title,
+    address, agentImageAlt, agentName, agentProfileImage, agencyName,
+    allWorkers, canonical, cityName, neighborhoodName, pageAvailable,
+    pageHeading, phone, realstate, seoData.description, seoData.title,
   ]);
 
   const serializedJsonLd =
