@@ -942,6 +942,12 @@ const SingleCategory = ({
               priceCurrency: "IRR",
               availability: "https://schema.org/InStock",
               url,
+              hasMerchantReturnPolicy: {
+                "@type": "MerchantReturnPolicy",
+                applicableCountry: "IR",
+                returnPolicyCategory:
+                  "https://schema.org/MerchantReturnNotPermitted",
+              },
             },
           },
         };
