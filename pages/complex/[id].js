@@ -82,12 +82,6 @@ const LocationNoSsr = dynamic(() => import("../../components/map/Location"), {
   loading: () => <div style={{ height: 300, backgroundColor: "#f5f5f5", borderRadius: "8px" }} />,
 });
 
-// NEW: Dynamic Import for the Parcel Map
-const ParcelMap = dynamic(() => import("../../components/map/ParcelMap"), {
-  ssr: false,
-  loading: () => <div style={{ height: 600, backgroundColor: "#f5f5f5", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}>در حال بارگذاری نقشه قطعات...</div>,
-});
-
 // Import other components
 import WorkerCard from "../../components/cards/WorkerCard";
 import WorkerRealstateCard from "../../components/cards/realestate/WorkerRealstateCard";
@@ -173,7 +167,7 @@ const WorkerSingle = (props) => {
     if (details.thumb && !imagesForSchema.includes(details.thumb)) imagesForSchema.unshift(details.thumb);
     const propertyType = getPropertyType(details);
     const priceValue = cleanNumber(details.price) || cleanNumber(details.amount) || cleanNumber(details.specialvalue2) || null;
-    
+
     // Handle lat/long for schema
     const lat = details.latitude !== null ? Number(details.latitude) : (details.lat !== null ? Number(details.lat) : null);
     const lng = details.longitude !== null ? Number(details.longitude) : (details.long !== null ? Number(details.long) : null);
@@ -293,12 +287,7 @@ const WorkerSingle = (props) => {
   }, [relateds]);
 
   // Check admin status. For now, hardcoded to true for your testing.
-  const isAdmin = true; 
-
-  // Determine map center from complex coordinates
-  const mapCenter = (details.lat && details.long) 
-    ? [Number(details.lat), Number(details.long)] 
-    : ((details.latitude && details.longitude) ? [Number(details.latitude), Number(details.longitude)] : [35.6892, 51.3890]);
+  const isAdmin = true;
 
   return (
     <>
@@ -397,21 +386,6 @@ const WorkerSingle = (props) => {
             </Grid>
           </Grid>
         </Box>
-
-        {/* ======================================================== */}
-        {/* NEW SECTION: THE PARCEL MAP INTEGRATION */}
-        {/* ======================================================== */}
-        <Box sx={{ mt: 6, mb: 4 }}>
-          <h2 className={Styles["title"]} style={{ fontSize: "22px", marginBottom: "20px", borderBottom: '2px solid #7a97ff', display: 'inline-block', paddingBottom: '5px' }}>
-            نقشه قطعات {details.name}
-          </h2>
-          <ParcelMap 
-            complexId={details.id} 
-            center={mapCenter} 
-            isAdmin={isAdmin} 
-          />
-        </Box>
-        {/* ======================================================== */}
 
         {/* Sticky Call Button - Mobile Only */}
         {(cleanRealstate?.phone || details.cellphone) && (
