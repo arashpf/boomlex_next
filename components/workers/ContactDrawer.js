@@ -18,17 +18,19 @@ const DrawerSX = {
   "& .MuiDrawer-paper": {
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    maxHeight: "85vh",
-    p: 2,
-    pb: 3,
+    p: 0,
     background: "#fff",
     boxShadow: "0 -8px 40px rgba(0,0,0,0.18)",
+    maxHeight: "90vh",
+    display: "flex",
+    flexDirection: "column",
+    overflow: "hidden",
   },
 };
 
 function Grabber() {
   return (
-    <Box sx={{ display: "flex", justifyContent: "center", pt: 0.5, pb: 1.5 }}>
+    <Box sx={{ display: "flex", justifyContent: "center", pt: 1, pb: 1 }}>
       <Box sx={{ width: 44, height: 5, borderRadius: 3, bgcolor: "#ddd" }} />
     </Box>
   );
@@ -56,7 +58,6 @@ export default function ContactDrawer({
   const handleCall = async (phone, source = "contact-drawer") => {
     if (!phone) return;
 
-    // ─── Analytics: client-side event ───
     trackEvent("contact_call_click", {
       listing_id: details?.id ?? null,
       phone: phone,
@@ -80,13 +81,9 @@ export default function ContactDrawer({
     window.location.href = `tel:${phone}`;
   };
 
-  // ─── NEW: Wrapper for Premier Agent Call ───
   const handlePremierCall = (phone) => {
-
-    
     if (!phone) return;
 
-    // Track the specific premier event
     trackEvent("premier_call_click", {
       listing_id: details?.id ?? null,
       phone: phone,
@@ -95,11 +92,7 @@ export default function ContactDrawer({
       placement_id: premierAgent?.placement_id ?? null,
     });
 
-    
     window.location.href = `tel:${phone}`;
-
-    // Call the main handler but pass "premier" as source so worker-call API still fires correctly
-    // handleCall(phone, "premier");
   };
 
   const handleSms = (phone, source = "contact-drawer") => {
@@ -132,135 +125,163 @@ export default function ContactDrawer({
         backdrop: { sx: { backdropFilter: "blur(2px)" } },
       }}
     >
-      <Grabber />
-
-      <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-        <IconButton size="small" onClick={onClose} aria-label="بستن">
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </Box>
-
-      <Typography
-        sx={{
-          textAlign: "center",
-          fontFamily: "iransans, Arial, sans-serif",
-          fontWeight: 700,
-          fontSize: 18,
-          mb: 2,
-          color: "#222",
-        }}
-      >
-        اطلاعات تماس
-      </Typography>
-
-      {/* ─── Premier Agent (goldish card) ─── */}
-      <PremierAgentCard
-        premierAgent={premierAgent}
-        listingId={details?.id}
-        onCall={handlePremierCall} // Using the new wrapper
-      />
-
-      {/* ─── Primary phone number ─── */}
-      {activePhone && (
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 1.5,
-            p: 2,
-            mb: 2,
-            border: "1px solid #eee",
-            borderRadius: "14px",
-            backgroundColor: "#fafafa",
-          }}
-        >
-          <Typography
-            sx={{
-              fontFamily: "iransans, Arial, sans-serif",
-              fontSize: 13,
-              color: "#888",
-            }}
-          >
-            شماره تماس
-          </Typography>
-
-          <Typography
-            sx={{
-              fontFamily: "monospace, iransans",
-              fontSize: 24,
-              fontWeight: 700,
-              letterSpacing: "2px",
-              direction: "ltr",
-              color: "#222",
-            }}
-          >
-            {formatPhone(activePhone)}
-          </Typography>
-
-          <Box
-            sx={{
-              display: "flex",
-              gap: 1.5,
-              width: "100%",
-              mt: 1,
-            }}
-          >
-            <Button
-              onClick={() => handleCall(activePhone)}
-              startIcon={<CallIcon />}
-              fullWidth
-              variant="contained"
-              sx={{
-                py: 1.4,
-                borderRadius: "12px",
-                backgroundColor: "#7a97ff",
-                fontFamily: "iransans, Arial, sans-serif",
-                fontWeight: 700,
-                fontSize: 15,
-                "&:hover": { backgroundColor: "#a01c22" },
-              }}
-            >
-              تماس
-            </Button>
-            <Button
-              onClick={() => handleSms(activePhone)}
-              startIcon={<SmsIcon />}
-              fullWidth
-              variant="outlined"
-              sx={{
-                py: 1.4,
-                borderRadius: "12px",
-                borderColor: "#7a97ff",
-                color: "#7a97ff",
-                fontFamily: "iransans, Arial, sans-serif",
-                fontWeight: 700,
-                fontSize: 15,
-                "&:hover": {
-                  backgroundColor: "#fdf2f3",
-                  borderColor: "#a01c22",
-                },
-              }}
-            >
-              پیامک
-            </Button>
-          </Box>
+      {/* Fixed top area */}
+      <Box sx={{ flexShrink: 0, px: 2 }}>
+        <Grabber />
+        <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+          <IconButton size="small" onClick={onClose} aria-label="بستن">
+            <CloseIcon fontSize="small" />
+          </IconButton>
         </Box>
-      )}
-
-      {/* ─── Fallback if nothing to show ─── */}
-      {!activePhone && (
         <Typography
           sx={{
             textAlign: "center",
-            p: 3,
-            color: "#888",
             fontFamily: "iransans, Arial, sans-serif",
+            fontWeight: 700,
+            fontSize: 18,
+            mb: 1.5,
+            color: "#222",
           }}
         >
-          اطلاعات تماس در دسترس نیست
+          اطلاعات تماس
         </Typography>
-      )}
+      </Box>
+
+      {/* Scrollable content area */}
+      <Box
+        sx={{
+          flex: 1,
+          overflowY: "auto",
+          px: 2,
+          pb: 3,
+          WebkitOverflowScrolling: "touch",
+        }}
+      >
+        {/* ─── Premier Agent (goldish card) ─── */}
+        <Box sx={{ mb: 2 }}>
+          <PremierAgentCard
+            premierAgent={premierAgent}
+            listingId={details?.id}
+            onCall={handlePremierCall}
+          />
+        </Box>
+
+        {/* ─── Primary phone number ─── */}
+        {activePhone && (
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 1.5,
+              p: 2,
+              mb: 2,
+              border: "1px solid #eee",
+              borderRadius: "14px",
+              backgroundColor: "#fafafa",
+            }}
+          >
+            <Typography
+              sx={{
+                fontFamily: "iransans, Arial, sans-serif",
+                fontSize: 13,
+                color: "#888",
+              }}
+            >
+              شماره تماس
+            </Typography>
+
+            <Typography
+              sx={{
+                fontFamily: "monospace, iransans",
+                fontSize: 24,
+                fontWeight: 700,
+                letterSpacing: "2px",
+                direction: "ltr",
+                color: "#222",
+              }}
+            >
+              {formatPhone(activePhone)}
+            </Typography>
+
+            {/* Trust note */}
+            <Typography
+              sx={{
+                fontFamily: "iransans, Arial, sans-serif",
+                fontSize: 12.5,
+                lineHeight: 1.9,
+                color: "#888",
+                textAlign: "center",
+                px: 1,
+              }}
+            >
+              برای اطمینان بیشتر، لطفاً هنگام تماس بفرمایید از بوملکس تماس می‌گیرید.
+            </Typography>
+
+            <Box
+              sx={{
+                display: "flex",
+                gap: 1.5,
+                width: "100%",
+                mt: 1,
+              }}
+            >
+              <Button
+                onClick={() => handleCall(activePhone)}
+                startIcon={<CallIcon />}
+                fullWidth
+                variant="contained"
+                sx={{
+                  py: 1.4,
+                  borderRadius: "12px",
+                  backgroundColor: "#7a97ff",
+                  fontFamily: "iransans, Arial, sans-serif",
+                  fontWeight: 700,
+                  fontSize: 15,
+                  "&:hover": { backgroundColor: "#5a7eff" },
+                }}
+              >
+                تماس
+              </Button>
+              <Button
+                onClick={() => handleSms(activePhone)}
+                startIcon={<SmsIcon />}
+                fullWidth
+                variant="outlined"
+                sx={{
+                  py: 1.4,
+                  borderRadius: "12px",
+                  borderColor: "#7a97ff",
+                  color: "#7a97ff",
+                  fontFamily: "iransans, Arial, sans-serif",
+                  fontWeight: 700,
+                  fontSize: 15,
+                  "&:hover": {
+                    backgroundColor: "#eef2ff",
+                    borderColor: "#5a7eff",
+                  },
+                }}
+              >
+                پیامک
+              </Button>
+            </Box>
+          </Box>
+        )}
+
+        {/* ─── Fallback if nothing to show ─── */}
+        {!activePhone && (
+          <Typography
+            sx={{
+              textAlign: "center",
+              p: 3,
+              color: "#888",
+              fontFamily: "iransans, Arial, sans-serif",
+            }}
+          >
+            اطلاعات تماس در دسترس نیست
+          </Typography>
+        )}
+      </Box>
     </Drawer>
   );
 }

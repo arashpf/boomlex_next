@@ -19,7 +19,11 @@ export default function PremierAgentCard({
 }) {
   if (!premierAgent || !premierAgent.phone) return null;
 
-  const { name, title, avatar, phone } = premierAgent;
+  const { name, family, title, avatar, phone } = premierAgent;
+
+  // Full display name: "آرش پیمانفر"
+  const fullName =
+    [name, family].filter(Boolean).join(" ").trim() || "مشاور ویژه";
 
   return (
     <Box
@@ -45,13 +49,23 @@ export default function PremierAgentCard({
           width: 140,
           height: 140,
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 70%)",
+          background:
+            "radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 70%)",
           pointerEvents: "none",
         }}
       />
 
       {/* هدر: بج و دکمه تماس در یک ردیف */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2, position: "relative", zIndex: 1 }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mb: 2,
+          position: "relative",
+          zIndex: 1,
+        }}
+      >
         <Box
           sx={{
             display: "inline-flex",
@@ -73,11 +87,11 @@ export default function PremierAgentCard({
         </Box>
 
         <Button
-          onClick={() => onCall?.(phone)} // ← فقط شماره را پاس می‌دهیم
+          onClick={() => onCall?.(phone)}
           variant="contained"
           sx={{
             py: 1,
-            px: 3, 
+            px: 3,
             borderRadius: "10px",
             fontFamily: "iransans, Arial, sans-serif",
             fontWeight: 700,
@@ -89,25 +103,30 @@ export default function PremierAgentCard({
               background: "linear-gradient(135deg, #8C6800 0%, #4A3400 100%)",
             },
             "& .MuiButton-startIcon": {
-              marginLeft: "8px", // فاصله بیشتر بین آیکون و متن در حالت RTL
+              marginLeft: "8px",
               marginRight: 0,
-            }
+            },
           }}
         >
-          {/* marginLeft: 2 حذف شد تا دکمه متقارن بماند */}
-          <CallIcon sx={{ fontSize: 20, marginLeft:2 }} />
+          <CallIcon sx={{ fontSize: 20, marginLeft: 2 }} />
           تماس
         </Button>
       </Box>
 
       {/* بخش پروفایل: عکس در راست، متن‌ها در چپ */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, position: "relative", zIndex: 1 }}>
-        
-        {/* آواتار مربعی بزرگ */}
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 2,
+          position: "relative",
+          zIndex: 1,
+        }}
+      >
         <Avatar
           variant="rounded"
           src={avatar || undefined}
-          alt={name || "مشاور ویژه"}
+          alt={fullName}
           sx={{
             width: 80,
             height: 80,
@@ -120,7 +139,7 @@ export default function PremierAgentCard({
             color: "#8B6508",
           }}
         >
-          {name ? name.trim().charAt(0) : "?"}
+          {fullName.trim().charAt(0)}
         </Avatar>
 
         <Box sx={{ flex: 1, minWidth: 0, textAlign: "right" }}>
@@ -134,7 +153,7 @@ export default function PremierAgentCard({
             }}
             noWrap
           >
-            {name || "مشاور ویژه"}
+            {fullName}
           </Typography>
 
           {title && (
@@ -154,21 +173,6 @@ export default function PremierAgentCard({
               {title}
             </Typography>
           )}
-
-          {/* <Typography
-            sx={{
-              mt: 1,
-              fontFamily: "monospace, iransans",
-              fontSize: 15,
-              fontWeight: 800,
-              letterSpacing: "1px",
-              direction: "ltr",
-              color: "#8B6508",
-              display: "inline-block",
-            }}
-          >
-            {formatPhone(phone)}
-          </Typography> */}
         </Box>
       </Box>
     </Box>

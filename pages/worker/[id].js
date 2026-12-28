@@ -73,6 +73,7 @@ function normalizePremierAgent(raw) {
     placement_id: raw.placement_id ?? null,
     user_id: raw.user_id ?? null,
     name: cleanText(raw.name || ""),
+    family: cleanText(raw.family || ""), // 👈 اضافه شد
     phone,
     title: cleanText(raw.title || ""),
     avatar: safeEncodeUrl(raw.avatar) || "",
