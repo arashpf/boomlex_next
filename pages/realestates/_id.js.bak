@@ -1170,390 +1170,175 @@ const RealestateSingle = ({
     if (!pageAvailable) {
       return null;
     }
-
-    const personId =
-      `${canonical}#person`;
-
-    const agencyId =
-      `${canonical}#agency`;
-
-    const profileImageId =
-      `${canonical}#profile-image`;
-
-    const pageSchemaId =
-      `${canonical}#webpage`;
-
-    const breadcrumbId =
-      `${canonical}#breadcrumb`;
-
-    const listingsId =
-      `${canonical}#property-list`;
-
+  
+    const personId = `${canonical}#person`;
+    const profilePageId = `${canonical}#profilepage`;
+    const breadcrumbId = `${canonical}#breadcrumb`;
+    const listingsId = `${canonical}#property-list`;
+  
     const postalAddress = {
       "@type": "PostalAddress",
       addressCountry: "IR",
-
-      ...(cityName
-        ? {
-          addressLocality:
-            cityName,
-        }
-        : {}),
-
-      ...(neighborhoodName
-        ? {
-          addressRegion:
-            neighborhoodName,
-        }
-        : {}),
-
-      ...(address
-        ? {
-          streetAddress:
-            address,
-        }
-        : {}),
+      ...(cityName ? { addressLocality: cityName } : {}),
+      ...(neighborhoodName ? { addressRegion: neighborhoodName } : {}),
+      ...(address ? { streetAddress: address } : {}),
     };
-
-    const itemListElements =
-      allWorkers
-        .slice(0, 20)
-        .map(
-          (worker, index) => {
-            const workerUrl =
-              getWorkerUrl(worker);
-
-            return {
-              "@type": "ListItem",
-              position: index + 1,
-              name: getWorkerName(
-                worker
-              ),
-
-              ...(workerUrl
-                ? {
-                  url: workerUrl,
-                }
-                : {}),
-            };
-          }
-        );
-
+  
+    const itemListElements = allWorkers.slice(0, 20).map((worker, index) => {
+      const workerUrl = getWorkerUrl(worker);
+      return {
+        "@type": "ListItem",
+        position: index + 1,
+        name: getWorkerName(worker),
+        ...(workerUrl ? { url: workerUrl } : {}),
+      };
+    });
+  
+    // Breadcrumb — فقط آیتم‌هایی با name و item معتبر
+    const breadcrumbItems = [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "بوملکس",
+        item: SITE_URL,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "مشاورین املاک",
+        item: `${SITE_URL}/agents`,
+      },
+    ];
+  
+    if (cityName) {
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 3,
+        name: `مشاورین املاک ${cityName}`,
+        item: `${SITE_URL}/agents?city=${encodeURIComponent(cityName)}`,
+      });
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 4,
+        name: pageHeading,
+        item: canonical,
+      });
+    } else {
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 3,
+        name: pageHeading,
+        item: canonical,
+      });
+    }
+  
+    const breadcrumbSchema = {
+      "@type": "BreadcrumbList",
+      "@id": breadcrumbId,
+      itemListElement: breadcrumbItems,
+    };
+  
+    // ProfilePage — ساختار ساده و استاندارد
     const profilePageSchema = {
       "@type": "ProfilePage",
-      "@id": pageSchemaId,
+      "@id": profilePageId,
       url: canonical,
       name: seoData.title,
       headline: pageHeading,
-      description:
-        seoData.description,
+      description: seoData.description,
       inLanguage: "fa-IR",
-
-      isPartOf: {
-        "@id":
-          `${SITE_URL}/#website`,
-      },
-
-      mainEntity: {
-        "@id": personId,
-      },
-
-      breadcrumb: {
-        "@id": breadcrumbId,
-      },
-
-      ...(agentProfileImage
-        ? {
-          primaryImageOfPage: {
-            "@id":
-              profileImageId,
-          },
-        }
-        : {}),
-
-      ...(realstate?.created_at
-        ? {
-          dateCreated:
-            realstate.created_at,
-        }
-        : {}),
-
-      ...(realstate?.updated_at
-        ? {
-          dateModified:
-            realstate.updated_at,
-        }
-        : {}),
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      mainEntity: { "@id": personId },
+      breadcrumb: { "@id": breadcrumbId },
+      ...(agentProfileImage ? { primaryImageOfPage: { "@id": `${canonical}#profile-image` } } : {}),
+      ...(realstate?.created_at ? { dateCreated: realstate.created_at } : {}),
+      ...(realstate?.updated_at ? { dateModified: realstate.updated_at } : {}),
     };
-
+  
+    // Person — بدون mainEntityOfPage برای جلوگیری از حلقه
     const personSchema = {
       "@type": "Person",
       "@id": personId,
       name: agentName,
       url: canonical,
       jobTitle: "مشاور املاک",
-      description:
-        seoData.description,
-
-      mainEntityOfPage: {
-        "@id": pageSchemaId,
-      },
-
-      ...(phone
-        ? {
-          telephone: phone,
-        }
-        : {}),
-
-      ...(agentProfileImage
-        ? {
-          image: {
-            "@id":
-              profileImageId,
-          },
-        }
-        : {}),
-
-      ...(agencyName
-        ? {
-          worksFor: {
-            "@id": agencyId,
-          },
-
-          affiliation: {
-            "@id": agencyId,
-          },
-        }
-        : {}),
-
-      ...(cityName
-        ? {
-          workLocation: {
-            "@type": "Place",
-            name: cityName,
-
-            ...(address
-              ? {
-                address:
-                  postalAddress,
-              }
-              : {}),
-          },
-        }
-        : {}),
-
-      subjectOf: {
-        "@id": listingsId,
-      },
+      description: seoData.description,
+      knowsAbout: ["Real Estate", "املاک", "مشاور املاک"],
+      ...(phone ? { telephone: phone } : {}),
+      ...(agentProfileImage ? { image: { "@id": `${canonical}#profile-image` } } : {}),
+      ...(agencyName ? { worksFor: { "@id": `${canonical}#agency` } } : {}),
+      ...(cityName ? {
+        workLocation: {
+          "@type": "Place",
+          name: cityName,
+          ...(address ? { address: postalAddress } : {}),
+        },
+      } : {}),
+      subjectOf: { "@id": listingsId },
     };
-
-    const agencySchema =
-      agencyName
-        ? {
-          "@type":
-            "RealEstateAgent",
-          "@id": agencyId,
-          name: agencyName,
-
-          ...(phone
-            ? {
-              telephone:
-                phone,
-            }
-            : {}),
-
-          ...(cityName ||
-            neighborhoodName ||
-            address
-            ? {
-              address:
-                postalAddress,
-            }
-            : {}),
-
-          ...(cityName
-            ? {
-              areaServed: {
-                "@type":
-                  "City",
-                name: cityName,
-              },
-            }
-            : {}),
-
-          ...(realstate?.latitude &&
-            realstate?.longitude
-            ? {
-              geo: {
-                "@type":
-                  "GeoCoordinates",
-                latitude:
-                  toNumber(
-                    realstate.latitude
-                  ),
-                longitude:
-                  toNumber(
-                    realstate.longitude
-                  ),
-              },
-            }
-            : {}),
-
-          employee: {
-            "@id": personId,
-          },
-        }
-        : null;
-
-    const profileImageSchema =
-      agentProfileImage
-        ? {
-          "@type":
-            "ImageObject",
-          "@id": profileImageId,
-          url: agentProfileImage,
-          contentUrl:
-            agentProfileImage,
-          name: agentImageAlt,
-          caption: agentImageAlt,
-          inLanguage: "fa-IR",
-          representativeOfPage:
-            true,
-
-          about: {
-            "@id": personId,
-          },
-        }
-        : null;
-
+  
+    // Agency — فقط اگر واقعاً وجود داشته باشد
+    const agencySchema = agencyName ? {
+      "@type": "RealEstateAgent",
+      "@id": `${canonical}#agency`,
+      name: agencyName,
+      ...(phone ? { telephone: phone } : {}),
+      ...(cityName || neighborhoodName || address ? { address: postalAddress } : {}),
+      ...(cityName ? { areaServed: { "@type": "City", name: cityName } } : {}),
+      ...(realstate?.latitude && realstate?.longitude ? {
+        geo: {
+          "@type": "GeoCoordinates",
+          latitude: toNumber(realstate.latitude),
+          longitude: toNumber(realstate.longitude),
+        },
+      } : {}),
+      employee: { "@id": personId },
+    } : null;
+  
+    const profileImageSchema = agentProfileImage ? {
+      "@type": "ImageObject",
+      "@id": `${canonical}#profile-image`,
+      url: agentProfileImage,
+      contentUrl: agentProfileImage,
+      name: agentImageAlt,
+      caption: agentImageAlt,
+      inLanguage: "fa-IR",
+      representativeOfPage: true,
+      about: { "@id": personId },
+    } : null;
+  
     const itemListSchema = {
       "@type": "ItemList",
       "@id": listingsId,
-
-      name: cityName
-        ? `فایل‌های ملکی ${agentName} در ${cityName}`
-        : `فایل‌های ملکی ${agentName}`,
-
-      numberOfItems:
-        itemListElements.length,
-
-      itemListOrder:
-        "https://schema.org/ItemListOrderAscending",
-
-      itemListElement:
-        itemListElements,
-
-      about: {
-        "@id": personId,
-      },
+      name: cityName ? `فایل‌های ملکی ${agentName} در ${cityName}` : `فایل‌های ملکی ${agentName}`,
+      numberOfItems: itemListElements.length,
+      itemListOrder: "https://schema.org/ItemListOrderAscending",
+      itemListElement: itemListElements,
+      about: { "@id": personId },
     };
-
-    const breadcrumbSchema = {
-      "@type":
-        "BreadcrumbList",
-      "@id": breadcrumbId,
-
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 1,
-          name: "بوملکس",
-          item: SITE_URL,
-        },
-        {
-          "@type": "ListItem",
-          position: 2,
-          name: "مشاورین املاک",
-          item:
-            `${SITE_URL}/agents`,
-        },
-
-        ...(cityName
-          ? [
-            {
-              "@type":
-                "ListItem",
-              position: 3,
-              name:
-                `مشاورین املاک ${cityName}`,
-
-              ...(realstate?.city
-                ?.slug
-                ? {
-                  item:
-                    `${SITE_URL}/agents/${encodeURIComponent(
-                      realstate
-                        .city
-                        .slug
-                    )}`,
-                }
-                : {}),
-            },
-            {
-              "@type":
-                "ListItem",
-              position: 4,
-              name: pageHeading,
-              item: canonical,
-            },
-          ]
-          : [
-            {
-              "@type":
-                "ListItem",
-              position: 3,
-              name: pageHeading,
-              item: canonical,
-            },
-          ]),
-      ],
-    };
-
+  
     return {
-      "@context":
-        "https://schema.org",
-
+      "@context": "https://schema.org",
       "@graph": [
         {
           "@type": "WebSite",
-          "@id":
-            `${SITE_URL}/#website`,
+          "@id": `${SITE_URL}/#website`,
           url: SITE_URL,
           name: "بوملکس",
           inLanguage: "fa-IR",
         },
-
         profilePageSchema,
         personSchema,
-
-        ...(agencySchema
-          ? [agencySchema]
-          : []),
-
-        ...(profileImageSchema
-          ? [profileImageSchema]
-          : []),
-
+        ...(agencySchema ? [agencySchema] : []),
+        ...(profileImageSchema ? [profileImageSchema] : []),
         itemListSchema,
         breadcrumbSchema,
       ],
     };
   }, [
-    address,
-    agentImageAlt,
-    agentName,
-    agentProfileImage,
-    agencyName,
-    allWorkers,
-    canonical,
-    cityName,
-    neighborhoodName,
-    pageAvailable,
-    pageHeading,
-    phone,
-    realstate,
-    seoData.description,
-    seoData.title,
+    address, agentImageAlt, agentName, agentProfileImage, agencyName,
+    allWorkers, canonical, cityName, neighborhoodName, pageAvailable,
+    pageHeading, phone, realstate, seoData.description, seoData.title,
   ]);
 
   const serializedJsonLd =
@@ -2276,178 +2061,202 @@ const RealestateSingle = ({
 
     return (
       <main dir="rtl">
-        <article
+                <article
           itemScope
           itemType="https://schema.org/ProfilePage"
         >
+          {/* تعریف کامل و استاندارد mainEntity برای ProfilePage */}
           <div
-            className={
-              Styles[
-              "realstate-items-wrapper"
-              ]
-            }
+            itemProp="mainEntity"
+            itemScope
+            itemType="https://schema.org/Person"
+            style={{ display: "contents" }}
           >
-            <div>
-              <Box
-                sx={{
-                  flexGrow: 1,
-                }}
-              >
-                <Grid
-                  container
-                  spacing={2}
-                >
-                  <Grid
-                    item
-                    md={2}
-                    xs={0}
-                  />
-
-                  <Grid
-                    item
-                    md={8}
-                    xs={12}
-                  >
-                    {renderRealstate()}
-                  </Grid>
-
-                  <Grid
-                    item
-                    md={2}
-                    xs={0}
-                  />
-                </Grid>
-              </Box>
-            </div>
-
-            {!contactOpen && (
+            {agentName && <meta itemProp="name" content={agentName} />}
+            {phone && <meta itemProp="telephone" content={phone} />}
+            {agentProfileImage && <link itemProp="image" href={agentProfileImage} />}
+            {cityName && (
               <div
-                className={
-                  Styles[
-                  "contact-wrapper"
-                  ]
-                }
-                style={{ 
-                  position: "fixed", 
-                  bottom: 0,         
-                  left: 0,           
-                  right: 0,          
-                  zIndex: 9999999,      
-                  background: "#fff", 
-                  padding: "10px 0",  
-                  margin: 0, 
-                  width: "100%", 
-                  display: "block",
-                  boxShadow: "0 -2px 10px rgba(0,0,0,0.05)" 
-                }}
+                itemProp="address"
+                itemScope
+                itemType="https://schema.org/PostalAddress"
+                style={{ display: "none" }}
               >
-                <Button
-                  fullWidth
-                  disabled={!phone}
-                  onClick={handleContactClick}
-                  variant="contained"
-                  aria-label={
-                    phone
-                      ? `نمایش شماره تماس ${agentName}`
-                      : "شماره تماس موجود نیست"
-                  }
-                  sx={{
-                    width: "90%", 
-                    margin: "0 auto", 
-                    display: "flex", 
-                    background: phone
-                      ? "linear-gradient(135deg, #0066cc 0%, #004a99 100%)"
-                      : "#e0e0e0",
-                    color: "#fff",
-                    borderRadius: "8px",
-                    padding: "8px 16px",
-                    minHeight: "44px",
-                    fontSize: "16px",
-                    fontWeight: "700",
-                    textTransform: "none",
-                    boxShadow: "none",
-                    transition: "all 0.2s ease",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                    "&:hover": {
-                      background: phone
-                        ? "linear-gradient(135deg, #0077ee 0%, #005bb5 100%)"
-                        : "#e0e0e0",
-                    },
-                  }}
-                >
-                  {/* White icon badge */}
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: "rgba(255,255,255,0.2)",
-                      borderRadius: "50%",
-                      width: 28,
-                      height: 28,
-                      flexShrink: 0,
-                    }}
-                  >
-                    <CallIcon style={{ fontSize: 16 }} />
-                  </span>
-
-                  <span
-                    style={{
-                      direction: "ltr",
-                      fontFamily: "monospace, iransans",
-                      letterSpacing: "0.5px",
-                      fontSize: 18,
-                    }}
-                  >
-                    {phone
-                      ? maskPhone(phone)
-                      : "شماره تماس ثبت نشده"}
-                  </span>
-                </Button>
+                <meta itemProp="addressLocality" content={cityName} />
               </div>
             )}
 
-            {renderCategoryButtons()}
-            {renderFilteringHeader()}
-            {renderSelectedFilters()}
-
-            <section
-              aria-labelledby="agent-properties-title"
-              style={{
-                maxWidth: 1200,
-                margin:
-                  "20px auto",
-                padding:
-                  "0 16px",
-              }}
+            <div
+              className={
+                Styles[
+                "realstate-items-wrapper"
+                ]
+              }
             >
-              <h2
-                id="agent-properties-title"
-                style={{
-                  textAlign:
-                    "right",
-                  fontSize: 20,
-                  fontWeight: 700,
-                  marginBottom: 20,
-                }}
-              >
-                {cityName
-                  ? `فایل‌های ملکی ${agentName} در ${cityName}`
-                  : `فایل‌های ملکی ${agentName}`}
-              </h2>
+              <div>
+                <Box
+                  sx={{
+                    flexGrow: 1,
+                  }}
+                >
+                  <Grid
+                    container
+                    spacing={2}
+                  >
+                    <Grid
+                      item
+                      md={2}
+                      xs={0}
+                    />
 
-              <div
+                    <Grid
+                      item
+                      md={8}
+                      xs={12}
+                    >
+                      {renderRealstate()}
+                    </Grid>
+
+                    <Grid
+                      item
+                      md={2}
+                      xs={0}
+                    />
+                  </Grid>
+                </Box>
+              </div>
+
+              {!contactOpen && (
+                <div
+                  className={
+                    Styles[
+                    "contact-wrapper"
+                    ]
+                  }
+                  style={{ 
+                    position: "fixed", 
+                    bottom: 0,         
+                    left: 0,           
+                    right: 0,          
+                    zIndex: 9999999,      
+                    background: "#fff", 
+                    padding: "10px 0",  
+                    margin: 0, 
+                    width: "100%", 
+                    display: "block",
+                    boxShadow: "0 -2px 10px rgba(0,0,0,0.05)" 
+                  }}
+                >
+                  <Button
+                    fullWidth
+                    disabled={!phone}
+                    onClick={handleContactClick}
+                    variant="contained"
+                    aria-label={
+                      phone
+                        ? `نمایش شماره تماس ${agentName}`
+                        : "شماره تماس موجود نیست"
+                    }
+                    sx={{
+                      width: "90%", 
+                      margin: "0 auto", 
+                      display: "flex", 
+                      background: phone
+                        ? "linear-gradient(135deg, #0066cc 0%, #004a99 100%)"
+                        : "#e0e0e0",
+                      color: "#fff",
+                      borderRadius: "8px",
+                      padding: "8px 16px",
+                      minHeight: "44px",
+                      fontSize: "16px",
+                      fontWeight: "700",
+                      textTransform: "none",
+                      boxShadow: "none",
+                      transition: "all 0.2s ease",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "8px",
+                      "&:hover": {
+                        background: phone
+                          ? "linear-gradient(135deg, #0077ee 0%, #005bb5 100%)"
+                          : "#e0e0e0",
+                      },
+                    }}
+                  >
+                    {/* White icon badge */}
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: "rgba(255,255,255,0.2)",
+                        borderRadius: "50%",
+                        width: 28,
+                        height: 28,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <CallIcon style={{ fontSize: 16 }} />
+                    </span>
+
+                    <span
+                      style={{
+                        direction: "ltr",
+                        fontFamily: "monospace, iransans",
+                        letterSpacing: "0.5px",
+                        fontSize: 18,
+                      }}
+                    >
+                      {phone
+                        ? maskPhone(phone)
+                        : "شماره تماس ثبت نشده"}
+                    </span>
+                  </Button>
+                </div>
+              )}
+
+              {renderCategoryButtons()}
+              {renderFilteringHeader()}
+              {renderSelectedFilters()}
+
+              <section
+                aria-labelledby="agent-properties-title"
                 style={{
-                  display: "flex",
+                  maxWidth: 1200,
+                  margin:
+                    "20px auto",
+                  padding:
+                    "0 16px",
                 }}
               >
-                {renderWorkers()}
-              </div>
-            </section>
+                <h2
+                  id="agent-properties-title"
+                  style={{
+                    textAlign:
+                      "right",
+                    fontSize: 20,
+                    fontWeight: 700,
+                    marginBottom: 20,
+                  }}
+                >
+                  {cityName
+                    ? `فایل‌های ملکی ${agentName} در ${cityName}`
+                    : `فایل‌های ملکی ${agentName}`}
+                </h2>
+
+                <div
+                  style={{
+                    display: "flex",
+                  }}
+                >
+                  {renderWorkers()}
+                </div>
+              </section>
+            </div>
           </div>
         </article>
+
+
       </main>
     );
   };

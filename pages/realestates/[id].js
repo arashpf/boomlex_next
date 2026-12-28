@@ -1,3 +1,4 @@
+// pages/agents/[id].jsx
 import React, {
   useEffect,
   useMemo,
@@ -20,7 +21,6 @@ import Modal from "@mui/material/Modal";
 import Container from "@mui/material/Container";
 
 import CallIcon from "@mui/icons-material/Call";
-import TourOutlinedIcon from "@mui/icons-material/TourOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -38,26 +38,16 @@ import ContactDrawer from "../../components/workers/ContactDrawer";
 import useAuthGate from "../../hooks/useAuthGate";
 
 const SITE_URL = "https://boomlex.ir";
-
-const API_URL =
-  "https://api.boomlex.ir/api/realstate-front-workers";
-
-const CATEGORY_FIELDS_API =
-  "https://api.boomlex.ir/api/category-fields";
-
-const TRACK_CALL_API =
-  "https://api.boomlex.ir/api/track/agent-call";
-
-const DEFAULT_META_IMAGE =
-  `${SITE_URL}/logo/ajour-meta-image.jpg`;
+const API_URL = "https://api.boomlex.ir/api/realstate-front-workers";
+const CATEGORY_FIELDS_API = "https://api.boomlex.ir/api/category-fields";
+const TRACK_CALL_API = "https://api.boomlex.ir/api/track/agent-call";
+const DEFAULT_META_IMAGE = `${SITE_URL}/logo/ajour-meta-image.jpg`;
 
 const REQUEST_TIMEOUT = 15000;
 const WORKERS_PER_PAGE = 6;
+const PRICE_IS_TOMAN = true; // set false if API returns Rial already
 
-/**
- * Mask a phone number for display before login.
- * 09358457933 → 0935 ××× 7933
- */
+// -------------------- Helpers --------------------
 const maskPhone = (phone) => {
   if (!phone) return "";
   const p = String(phone).replace(/\D/g, "");
@@ -65,176 +55,100 @@ const maskPhone = (phone) => {
   return `${p.slice(0, 4)} ××× ${p.slice(-3)}`;
 };
 
-/**
- * Convert values returned by Laravel into JSON-safe Next.js props.
- */
-const makeSerializable = (
-  value,
-  fallback = null
-) => {
+const makeSerializable = (value, fallback = null) => {
   try {
-    return JSON.parse(
-      JSON.stringify(value ?? fallback)
-    );
+    return JSON.parse(JSON.stringify(value ?? fallback));
   } catch {
     return fallback;
   }
 };
 
-/**
- * Convert a relative API image path into an absolute URL.
- */
-const getAbsoluteUrl = (value) => {
-  if (
-    !value ||
-    typeof value !== "string"
-  ) {
-    return "";
+const safeEncodeUrl = (raw) => {
+  if (!raw || typeof raw !== "string") return "";
+  try {
+    return encodeURI(raw.trim());
+  } catch {
+    return raw.trim();
   }
-
-  const normalizedValue = value.trim();
-
-  if (!normalizedValue) {
-    return "";
-  }
-
-  if (
-    normalizedValue.startsWith("https://") ||
-    normalizedValue.startsWith("http://")
-  ) {
-    return normalizedValue;
-  }
-
-  if (normalizedValue.startsWith("//")) {
-    return `https:${normalizedValue}`;
-  }
-
-  if (normalizedValue.startsWith("/")) {
-    return `${SITE_URL}${normalizedValue}`;
-  }
-
-  return `${SITE_URL}/${normalizedValue}`;
 };
 
-/**
- * Return the first nonempty string from a collection of candidates.
- */
+const getAbsoluteUrl = (value) => {
+  if (!value || typeof value !== "string") return "";
+  const normalizedValue = value.trim();
+  if (!normalizedValue) return "";
+  if (normalizedValue.startsWith("https://") || normalizedValue.startsWith("http://")) {
+    return safeEncodeUrl(normalizedValue);
+  }
+  if (normalizedValue.startsWith("//")) {
+    return safeEncodeUrl(`https:${normalizedValue}`);
+  }
+  if (normalizedValue.startsWith("/")) {
+    return safeEncodeUrl(`${SITE_URL}${normalizedValue}`);
+  }
+  return safeEncodeUrl(`${SITE_URL}/${normalizedValue}`);
+};
+
 const getFirstText = (...values) => {
   const result = values.find(
-    (value) =>
-      typeof value === "string" &&
-      value.trim().length > 0
+    (value) => typeof value === "string" && value.trim().length > 0
   );
-
   return result ? result.trim() : "";
 };
 
-/**
- * Convert numbers and numeric strings safely.
- */
-const toNumber = (
-  value,
-  fallback = 0
-) => {
+const toNumber = (value, fallback = 0) => {
   const number = Number(value);
-
-  return Number.isFinite(number)
-    ? number
-    : fallback;
+  return Number.isFinite(number) ? number : fallback;
 };
 
-/**
- * Strip HTML and normalize whitespace for metadata.
- */
+const cleanNumber = (value) => {
+  if (value === null || value === undefined) return null;
+  const num = String(value).replace(/[^\d.]/g, "");
+  if (!num) return null;
+  const n = Number(num);
+  return Number.isFinite(n) ? n : null;
+};
+
+const toIRR = (value) => {
+  const n = cleanNumber(value);
+  if (!n) return null;
+  return PRICE_IS_TOMAN ? n * 10 : n;
+};
+
+const toIsoDate = (value) => {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+};
+
 const normalizeText = (value) => {
-  if (
-    !value ||
-    typeof value !== "string"
-  ) {
-    return "";
-  }
-
-  return value
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  if (!value || typeof value !== "string") return "";
+  return value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 };
 
-/**
- * Limit metadata length.
- */
-const limitText = (
-  value,
-  maxLength
-) => {
-  const normalizedValue =
-    normalizeText(value);
-
-  if (
-    normalizedValue.length <= maxLength
-  ) {
-    return normalizedValue;
-  }
-
-  return `${normalizedValue
-    .slice(0, maxLength - 1)
-    .trim()}…`;
+const limitText = (value, maxLength) => {
+  const normalizedValue = normalizeText(value);
+  if (normalizedValue.length <= maxLength) return normalizedValue;
+  return `${normalizedValue.slice(0, maxLength - 1).trim()}…`;
 };
 
-/**
- * Build a person's full name from separate name fields.
- */
-const buildPersonName = (
-  firstName,
-  lastName
-) => {
-  const parts = [
-    firstName,
-    lastName,
-  ]
-    .filter(
-      (value) =>
-        typeof value === "string" &&
-        value.trim().length > 0
-    )
+const buildPersonName = (firstName, lastName) => {
+  const parts = [firstName, lastName]
+    .filter((value) => typeof value === "string" && value.trim().length > 0)
     .map((value) => value.trim());
-
-  return [...new Set(parts)]
-    .join(" ")
-    .trim();
+  return [...new Set(parts)].join(" ").trim();
 };
 
-/**
- * Determine the agent's personal name.
- */
 const getAgentName = (realstate) => {
-  if (!realstate) {
-    return "";
-  }
-
+  if (!realstate) return "";
   const personName = buildPersonName(
-    getFirstText(
-      realstate?.first_name,
-      realstate?.name
-    ),
-    getFirstText(
-      realstate?.last_name,
-      realstate?.family
-    )
+    getFirstText(realstate?.first_name, realstate?.name),
+    getFirstText(realstate?.last_name, realstate?.family)
   );
-
-  const nestedUserName =
-    buildPersonName(
-      getFirstText(
-        realstate?.user?.first_name,
-        realstate?.user?.name
-      ),
-      getFirstText(
-        realstate?.user?.last_name,
-        realstate?.user?.family
-      )
-    );
-
+  const nestedUserName = buildPersonName(
+    getFirstText(realstate?.user?.first_name, realstate?.user?.name),
+    getFirstText(realstate?.user?.last_name, realstate?.user?.family)
+  );
   return getFirstText(
     realstate?.full_name,
     realstate?.agent_name,
@@ -247,14 +161,8 @@ const getAgentName = (realstate) => {
   );
 };
 
-/**
- * Determine the associated real-estate agency name.
- */
 const getAgencyName = (realstate) => {
-  if (!realstate) {
-    return "";
-  }
-
+  if (!realstate) return "";
   return getFirstText(
     realstate?.agency?.name,
     realstate?.agency?.title,
@@ -267,55 +175,30 @@ const getAgencyName = (realstate) => {
   );
 };
 
-/**
- * Determine the Persian city name.
- */
 const getCityName = (realstate) => {
-  if (!realstate) {
-    return "";
-  }
-
+  if (!realstate) return "";
   return getFirstText(
     realstate?.city?.title,
     realstate?.city?.name,
     realstate?.city_title,
     realstate?.city_name,
-    typeof realstate?.city === "string"
-      ? realstate.city
-      : ""
+    typeof realstate?.city === "string" ? realstate.city : ""
   );
 };
 
-/**
- * Determine the neighborhood name.
- */
-const getNeighborhoodName = (
-  realstate
-) => {
-  if (!realstate) {
-    return "";
-  }
-
+const getNeighborhoodName = (realstate) => {
+  if (!realstate) return "";
   return getFirstText(
     realstate?.neighborhood?.title,
     realstate?.neighborhood?.name,
     realstate?.neighborhood_title,
     realstate?.neighborhood_name,
-    typeof realstate?.neighborhood ===
-      "string"
-      ? realstate.neighborhood
-      : ""
+    typeof realstate?.neighborhood === "string" ? realstate.neighborhood : ""
   );
 };
 
-/**
- * Determine the agent's actual profile image.
- */
 const getAgentImage = (realstate) => {
-  if (!realstate) {
-    return "";
-  }
-
+  if (!realstate) return "";
   return getAbsoluteUrl(
     getFirstText(
       realstate?.profile_url,
@@ -331,14 +214,8 @@ const getAgentImage = (realstate) => {
   );
 };
 
-/**
- * Create an SEO-friendly display name for a property.
- */
 const getWorkerName = (worker) => {
-  if (!worker) {
-    return "فایل ملکی";
-  }
-
+  if (!worker) return "فایل ملکی";
   return (
     getFirstText(
       worker?.title,
@@ -350,17 +227,9 @@ const getWorkerName = (worker) => {
   );
 };
 
-/**
- * Create a crawlable, query-free property URL.
- */
 const getWorkerUrl = (worker) => {
-  if (!worker?.id) {
-    return "";
-  }
-
-  return `${SITE_URL}/worker/${encodeURIComponent(
-    String(worker.id)
-  )}`;
+  if (!worker?.id) return "";
+  return `${SITE_URL}/worker/${encodeURIComponent(String(worker.id))}`;
 };
 
 const RealestateSingle = ({
@@ -372,183 +241,68 @@ const RealestateSingle = ({
   initialServerError,
 }) => {
   const realstate = initialRealstate;
-
   const { requireAuth } = useAuthGate();
   const [contactOpen, setContactOpen] = useState(false);
-
   const [loading] = useState(false);
 
   const [allWorkers] = useState(
-    Array.isArray(initialWorkers)
-      ? initialWorkers
-      : []
+    Array.isArray(initialWorkers) ? initialWorkers : []
   );
-
   const [categories] = useState(
-    Array.isArray(initialSubcategories)
-      ? initialSubcategories
-      : []
+    Array.isArray(initialSubcategories) ? initialSubcategories : []
   );
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [selectedCategoryName, setSelectedCategoryName] = useState("");
+  const [showFiltersStatus, setShowFiltersStatus] = useState(false);
+  const [normalFields, setNormalFields] = useState([]);
+  const [predefinedFields, setPredefinedFields] = useState([]);
+  const [tickFields, setTickFields] = useState([]);
+  const [loadingCategoryFields, setLoadingCategoryFields] = useState(false);
+  const [openModal, setOpenModal] = useState(false);
+  const [modalType, setModalType] = useState("filters");
+  const categoryRequestRef = useRef(null);
 
-  const [
-    selectedCategoryId,
-    setSelectedCategoryId,
-  ] = useState(null);
-
-  const [
-    selectedCategoryName,
-    setSelectedCategoryName,
-  ] = useState("");
-
-  const [
-    showFiltersStatus,
-    setShowFiltersStatus,
-  ] = useState(false);
-
-  const [
-    normalFields,
-    setNormalFields,
-  ] = useState([]);
-
-  const [
-    predefinedFields,
-    setPredefinedFields,
-  ] = useState([]);
-
-  const [
-    tickFields,
-    setTickFields,
-  ] = useState([]);
-
-  const [
-    loadingCategoryFields,
-    setLoadingCategoryFields,
-  ] = useState(false);
-
-  const [
-    openModal,
-    setOpenModal,
-  ] = useState(false);
-
-  const [
-    modalType,
-    setModalType,
-  ] = useState("filters");
-
-  const categoryRequestRef =
-    useRef(null);
-
-  /**
-   * The canonical path is produced on the server from the actual
-   * request URL. Query parameters are intentionally removed.
-   */
   const canonical = useMemo(() => {
     const normalizedPath =
-      canonicalPath &&
-        canonicalPath !== "/"
-        ? canonicalPath.replace(
-          /\/+$/,
-          ""
-        )
+      canonicalPath && canonicalPath !== "/"
+        ? canonicalPath.replace(/\/+$/, "")
         : canonicalPath || "/";
-
     return `${SITE_URL}${normalizedPath}`;
   }, [canonicalPath]);
 
-  const agentName = useMemo(
-    () => getAgentName(realstate),
-    [realstate]
-  );
-
-  const agencyName = useMemo(
-    () => getAgencyName(realstate),
-    [realstate]
-  );
-
-  const cityName = useMemo(
-    () => getCityName(realstate),
-    [realstate]
-  );
-
-  const neighborhoodName = useMemo(
-    () =>
-      getNeighborhoodName(realstate),
-    [realstate]
-  );
-
-  const agentProfileImage = useMemo(
-    () => getAgentImage(realstate),
-    [realstate]
-  );
-
-  const socialImage =
-    agentProfileImage ||
-    DEFAULT_META_IMAGE;
+  const agentName = useMemo(() => getAgentName(realstate), [realstate]);
+  const agencyName = useMemo(() => getAgencyName(realstate), [realstate]);
+  const cityName = useMemo(() => getCityName(realstate), [realstate]);
+  const neighborhoodName = useMemo(() => getNeighborhoodName(realstate), [realstate]);
+  const agentProfileImage = useMemo(() => getAgentImage(realstate), [realstate]);
+  const socialImage = agentProfileImage || DEFAULT_META_IMAGE;
 
   const phone = getFirstText(
     realstate?.phone,
     realstate?.mobile,
     realstate?.telephone
   );
-
-  const address = getFirstText(
-    realstate?.address,
-    realstate?.full_address
+  const address = getFirstText(realstate?.address, realstate?.full_address);
+  const agentDescription = normalizeText(
+    getFirstText(realstate?.description, realstate?.about, realstate?.bio)
   );
 
-  const agentDescription =
-    normalizeText(
-      getFirstText(
-        realstate?.description,
-        realstate?.about,
-        realstate?.bio
-      )
-    );
-
   const pageAvailable =
-    !initialServerError &&
-    Boolean(realstate?.id) &&
-    Boolean(agentName);
+    !initialServerError && Boolean(realstate?.id) && Boolean(agentName);
 
   const agentImageAlt = useMemo(() => {
-    if (!agentName) {
-      return "مشاور املاک در بوملکس";
-    }
-
-    if (agencyName && cityName) {
-      return `${agentName}، ${agencyName} در ${cityName}`;
-    }
-
-    if (agencyName) {
-      return `${agentName}، ${agencyName}`;
-    }
-
-    if (cityName) {
-      return `${agentName}، مشاور املاک در ${cityName}`;
-    }
-
+    if (!agentName) return "مشاور املاک در بوملکس";
+    if (agencyName && cityName) return `${agentName}، ${agencyName} در ${cityName}`;
+    if (agencyName) return `${agentName}، ${agencyName}`;
+    if (cityName) return `${agentName}، مشاور املاک در ${cityName}`;
     return `${agentName}، مشاور املاک`;
-  }, [
-    agentName,
-    agencyName,
-    cityName,
-  ]);
+  }, [agentName, agencyName, cityName]);
 
   const pageHeading = useMemo(() => {
-    if (agencyName) {
-      return `${agentName}، ${agencyName}`;
-    }
-
-    if (cityName) {
-      return `${agentName}، مشاور املاک در ${cityName}`;
-    }
-
+    if (agencyName) return `${agentName}، ${agencyName}`;
+    if (cityName) return `${agentName}، مشاور املاک در ${cityName}`;
     return `${agentName}، مشاور املاک`;
-  }, [
-    agentName,
-    agencyName,
-    cityName,
-  ]);
+  }, [agentName, agencyName, cityName]);
 
   const seoData = useMemo(() => {
     if (!pageAvailable) {
@@ -558,68 +312,36 @@ const RealestateSingle = ({
           "مشاهده اطلاعات مشاوران املاک و فایل‌های ملکی در سامانه املاک بوملکس.",
         canonical,
         image: DEFAULT_META_IMAGE,
-        imageAlt:
-          "مشاوران املاک در بوملکس",
+        imageAlt: "مشاوران املاک در بوملکس",
       };
     }
 
     let title = "";
-
-    if (agencyName) {
-      title =
-        `${agentName}، ${agencyName} | بوملکس`;
-    } else if (cityName) {
-      title =
-        `${agentName}، مشاور املاک در ${cityName} | بوملکس`;
-    } else {
-      title =
-        `${agentName}، مشاور املاک | بوملکس`;
-    }
+    if (agencyName) title = `${agentName}، ${agencyName} | بوملکس`;
+    else if (cityName) title = `${agentName}، مشاور املاک در ${cityName} | بوملکس`;
+    else title = `${agentName}، مشاور املاک | بوملکس`;
 
     let description = "";
-
     if (agencyName && cityName) {
-      description =
-        `اطلاعات تماس، معرفی و فایل‌های ملکی ${agentName}، ` +
-        `مشاور فعال در ${agencyName} در ${cityName} را در بوملکس مشاهده کنید.`;
+      description = `اطلاعات تماس، معرفی و فایل‌های ملکی ${agentName}، مشاور فعال در ${agencyName} در ${cityName} را در بوملکس مشاهده کنید.`;
     } else if (agencyName) {
-      description =
-        `اطلاعات تماس، معرفی و فایل‌های ملکی ${agentName}، ` +
-        `مشاور فعال در ${agencyName} را در بوملکس مشاهده کنید.`;
+      description = `اطلاعات تماس، معرفی و فایل‌های ملکی ${agentName}، مشاور فعال در ${agencyName} را در بوملکس مشاهده کنید.`;
     } else if (cityName) {
-      description =
-        `اطلاعات تماس، معرفی و فایل‌های ملکی ${agentName}، ` +
-        `مشاور املاک در ${cityName} را در بوملکس مشاهده کنید.`;
+      description = `اطلاعات تماس، معرفی و فایل‌های ملکی ${agentName}، مشاور املاک در ${cityName} را در بوملکس مشاهده کنید.`;
     } else {
-      description =
-        `اطلاعات تماس، معرفی و فایل‌های ملکی ${agentName} ` +
-        `را در سامانه املاک بوملکس مشاهده کنید.`;
+      description = `اطلاعات تماس، معرفی و فایل‌های ملکی ${agentName} را در سامانه املاک بوملکس مشاهده کنید.`;
     }
 
     if (agentDescription) {
-      const remainingLength =
-        Math.max(
-          0,
-          155 -
-          description.length -
-          1
-        );
-
+      const remainingLength = Math.max(0, 155 - description.length - 1);
       if (remainingLength >= 30) {
-        description =
-          `${description} ${limitText(
-            agentDescription,
-            remainingLength
-          )}`;
+        description = `${description} ${limitText(agentDescription, remainingLength)}`;
       }
     }
 
     return {
       title: limitText(title, 65),
-      description: limitText(
-        description,
-        160
-      ),
+      description: limitText(description, 160),
       canonical,
       image: socialImage,
       imageAlt: agentImageAlt,
@@ -635,527 +357,223 @@ const RealestateSingle = ({
     socialImage,
   ]);
 
-  const robotsContent =
-    pageAvailable
-      ? "index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1"
-      : "noindex,follow";
+  const robotsContent = pageAvailable
+    ? "index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1"
+    : "noindex,follow";
 
-  /**
-   * Fetch interactive category filter fields on the client.
-   */
+  // Category fields loader
   useEffect(() => {
-    if (
-      !selectedCategoryId ||
-      selectedCategoryId === "all"
-    ) {
+    if (!selectedCategoryId || selectedCategoryId === "all") {
       setNormalFields([]);
       setTickFields([]);
       setPredefinedFields([]);
-
       return undefined;
     }
+    if (categoryRequestRef.current) categoryRequestRef.current.abort();
+    const controller = new AbortController();
+    categoryRequestRef.current = controller;
 
-    if (
-      categoryRequestRef.current
-    ) {
-      categoryRequestRef.current.abort();
-    }
-
-    const controller =
-      new AbortController();
-
-    categoryRequestRef.current =
-      controller;
-
-    const fetchCategoryFields =
-      async () => {
-        try {
-          setLoadingCategoryFields(
-            true
-          );
-
-          const response =
-            await axios.get(
-              CATEGORY_FIELDS_API,
-              {
-                params: {
-                  cat: selectedCategoryId,
-                },
-                timeout:
-                  REQUEST_TIMEOUT,
-                signal:
-                  controller.signal,
-                headers: {
-                  Accept:
-                    "application/json",
-                },
-              }
-            );
-
-          const returnedNormalFields =
-            response.data
-              ?.normal_fields;
-
-          setNormalFields(
-            Array.isArray(
-              returnedNormalFields
-            )
-              ? returnedNormalFields.map(
-                (field) => ({
-                  ...field,
-                  low: toNumber(
-                    field?.low,
-                    0
-                  ),
-                  high: toNumber(
-                    field?.high,
-                    0
-                  ),
-                })
-              )
-              : []
-          );
-
-          setTickFields(
-            Array.isArray(
-              response.data
-                ?.tick_fields
-            )
-              ? response.data
-                .tick_fields
-              : []
-          );
-
-          setPredefinedFields(
-            Array.isArray(
-              response.data
-                ?.predefine_fields
-            )
-              ? response.data
-                .predefine_fields
-              : []
-          );
-        } catch (error) {
-          const requestWasCanceled =
-            error?.code ===
-            "ERR_CANCELED" ||
-            error?.name ===
-            "CanceledError" ||
-            axios.isCancel?.(error);
-
-          if (
-            !requestWasCanceled
-          ) {
-            console.error(
-              "Category fields request failed:",
-              error
-            );
-
-            setNormalFields([]);
-            setTickFields([]);
-            setPredefinedFields([]);
-          }
-        } finally {
-          if (
-            !controller.signal
-              .aborted
-          ) {
-            setLoadingCategoryFields(
-              false
-            );
-          }
+    const fetchCategoryFields = async () => {
+      try {
+        setLoadingCategoryFields(true);
+        const response = await axios.get(CATEGORY_FIELDS_API, {
+          params: { cat: selectedCategoryId },
+          timeout: REQUEST_TIMEOUT,
+          signal: controller.signal,
+          headers: { Accept: "application/json" },
+        });
+        const returnedNormalFields = response.data?.normal_fields;
+        setNormalFields(
+          Array.isArray(returnedNormalFields)
+            ? returnedNormalFields.map((field) => ({
+                ...field,
+                low: toNumber(field?.low, 0),
+                high: toNumber(field?.high, 0),
+              }))
+            : []
+        );
+        setTickFields(
+          Array.isArray(response.data?.tick_fields) ? response.data.tick_fields : []
+        );
+        setPredefinedFields(
+          Array.isArray(response.data?.predefine_fields)
+            ? response.data.predefine_fields
+            : []
+        );
+      } catch (error) {
+        const requestWasCanceled =
+          error?.code === "ERR_CANCELED" ||
+          error?.name === "CanceledError" ||
+          axios.isCancel?.(error);
+        if (!requestWasCanceled) {
+          console.error("Category fields request failed:", error);
+          setNormalFields([]);
+          setTickFields([]);
+          setPredefinedFields([]);
         }
-      };
+      } finally {
+        if (!controller.signal.aborted) setLoadingCategoryFields(false);
+      }
+    };
 
     fetchCategoryFields();
-
-    return () => {
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [selectedCategoryId]);
 
-  /**
-   * Cancel any active request when leaving the page.
-   */
   useEffect(() => {
     return () => {
-      if (
-        categoryRequestRef.current
-      ) {
-        categoryRequestRef.current.abort();
-      }
+      if (categoryRequestRef.current) categoryRequestRef.current.abort();
     };
   }, []);
 
-  const isWorkerInRange = (
-    worker
-  ) => {
-    const selectedRangeFields =
-      normalFields.filter(
-        (field) =>
-          Number(field?.special) ===
-          1 &&
-          (toNumber(
-            field?.low,
-            0
-          ) > 0 ||
-            toNumber(
-              field?.high,
-              0
-            ) > 0)
-      );
-
-    if (
-      selectedRangeFields.length === 0
-    ) {
-      return true;
-    }
-
-    if (
-      !worker?.json_properties
-    ) {
-      return false;
-    }
+  const isWorkerInRange = (worker) => {
+    const selectedRangeFields = normalFields.filter(
+      (field) =>
+        Number(field?.special) === 1 &&
+        (toNumber(field?.low, 0) > 0 || toNumber(field?.high, 0) > 0)
+    );
+    if (selectedRangeFields.length === 0) return true;
+    if (!worker?.json_properties) return false;
 
     try {
       const decodedProperties =
-        typeof worker.json_properties ===
-          "string"
-          ? JSON.parse(
-            worker.json_properties
-          )
+        typeof worker.json_properties === "string"
+          ? JSON.parse(worker.json_properties)
           : worker.json_properties;
+      if (!Array.isArray(decodedProperties)) return false;
 
-      if (
-        !Array.isArray(
-          decodedProperties
-        )
-      ) {
-        return false;
-      }
+      const specialProperties = decodedProperties.filter(
+        (property) => Number(property?.special) === 1
+      );
 
-      const specialProperties =
-        decodedProperties.filter(
-          (property) =>
-            Number(
-              property?.special
-            ) === 1
+      return selectedRangeFields.every((field) => {
+        const matchingProperty = specialProperties.find(
+          (property) => property?.name === field?.value
         );
+        if (!matchingProperty) return false;
+        const workerValue = toNumber(matchingProperty?.value, Number.NaN);
+        if (!Number.isFinite(workerValue)) return false;
 
-      return selectedRangeFields.every(
-        (field) => {
-          const matchingProperty =
-            specialProperties.find(
-              (property) =>
-                property?.name ===
-                field?.value
-            );
+        const lower =
+          toNumber(field?.low, 0) > 0
+            ? toNumber(field.low)
+            : toNumber(field?.min_range, Number.NEGATIVE_INFINITY);
+        const higher =
+          toNumber(field?.high, 0) > 0
+            ? toNumber(field.high)
+            : toNumber(field?.max_range, Number.POSITIVE_INFINITY);
 
-          if (!matchingProperty) {
-            return false;
-          }
-
-          const workerValue =
-            toNumber(
-              matchingProperty?.value,
-              Number.NaN
-            );
-
-          if (
-            !Number.isFinite(
-              workerValue
-            )
-          ) {
-            return false;
-          }
-
-          const lower =
-            toNumber(
-              field?.low,
-              0
-            ) > 0
-              ? toNumber(field.low)
-              : toNumber(
-                field?.min_range,
-                Number.NEGATIVE_INFINITY
-              );
-
-          const higher =
-            toNumber(
-              field?.high,
-              0
-            ) > 0
-              ? toNumber(field.high)
-              : toNumber(
-                field?.max_range,
-                Number.POSITIVE_INFINITY
-              );
-
-          return (
-            workerValue >= lower &&
-            workerValue <= higher
-          );
-        }
-      );
+        return workerValue >= lower && workerValue <= higher;
+      });
     } catch (error) {
-      console.error(
-        "Error parsing worker properties:",
-        error
-      );
-
+      console.error("Error parsing worker properties:", error);
       return false;
     }
   };
 
-  const filteredWorkers =
-    useMemo(() => {
-      let result = [...allWorkers];
-
-      if (
-        selectedCategoryId &&
-        selectedCategoryId !== "all"
-      ) {
-        result = result.filter(
-          (worker) =>
-            String(
-              worker?.category_id
-            ) ===
-            String(
-              selectedCategoryId
-            )
-        );
-      }
-
-      return result.filter(
-        isWorkerInRange
+  const filteredWorkers = useMemo(() => {
+    let result = [...allWorkers];
+    if (selectedCategoryId && selectedCategoryId !== "all") {
+      result = result.filter(
+        (worker) => String(worker?.category_id) === String(selectedCategoryId)
       );
-    }, [
-      allWorkers,
-      normalFields,
-      selectedCategoryId,
-    ]);
-
-  const activeFiltersCount =
-    useMemo(
-      () =>
-        normalFields.filter(
-          (field) =>
-            Number(
-              field?.special
-            ) === 1 &&
-            (toNumber(
-              field?.low,
-              0
-            ) > 0 ||
-              toNumber(
-                field?.high,
-                0
-              ) > 0)
-        ).length,
-      [normalFields]
-    );
-
-  const numberFormatter = (
-    value
-  ) => {
-    const number =
-      toNumber(value);
-
-    if (
-      number >= 1_000_000_000
-    ) {
-      return `${(
-        number / 1_000_000_000
-      ).toFixed(1)} میلیارد`;
     }
+    return result.filter(isWorkerInRange);
+  }, [allWorkers, normalFields, selectedCategoryId]);
 
-    if (
-      number >= 1_000_000
-    ) {
-      return `${(
-        number / 1_000_000
-      ).toFixed(0)} میلیون`;
-    }
+  const activeFiltersCount = useMemo(
+    () =>
+      normalFields.filter(
+        (field) =>
+          Number(field?.special) === 1 &&
+          (toNumber(field?.low, 0) > 0 || toNumber(field?.high, 0) > 0)
+      ).length,
+    [normalFields]
+  );
 
-    if (number >= 1_000) {
-      return `${(
-        number / 1_000
-      ).toFixed(0)} هزار`;
-    }
-
+  const numberFormatter = (value) => {
+    const number = toNumber(value);
+    if (number >= 1_000_000_000) return `${(number / 1_000_000_000).toFixed(1)} میلیارد`;
+    if (number >= 1_000_000) return `${(number / 1_000_000).toFixed(0)} میلیون`;
+    if (number >= 1_000) return `${(number / 1_000).toFixed(0)} هزار`;
     return String(number);
   };
 
-  const handleCategorySelect = (
-    category
-  ) => {
-    if (!category) {
-      return;
-    }
-
+  const handleCategorySelect = (category) => {
+    if (!category) return;
     if (category === "all") {
-      setSelectedCategoryId(
-        "all"
-      );
-      setSelectedCategoryName(
-        "همه فایل‌ها"
-      );
+      setSelectedCategoryId("all");
+      setSelectedCategoryName("همه فایل‌ها");
       setShowFiltersStatus(false);
       setNormalFields([]);
-
       return;
     }
-
-    setSelectedCategoryId(
-      category.id
-    );
-
-    setSelectedCategoryName(
-      category.name ||
-      category.title ||
-      ""
-    );
-
+    setSelectedCategoryId(category.id);
+    setSelectedCategoryName(category.name || category.title || "");
     setShowFiltersStatus(true);
   };
 
-  const deleteFieldFilter = (
-    fieldId
-  ) => {
-    setNormalFields(
-      (currentFields) =>
-        currentFields.map((field) =>
-          String(field.id) ===
-            String(fieldId)
-            ? {
-              ...field,
-              low: 0,
-              high: 0,
-            }
-            : field
-        )
+  const deleteFieldFilter = (fieldId) => {
+    setNormalFields((currentFields) =>
+      currentFields.map((field) =>
+        String(field.id) === String(fieldId)
+          ? { ...field, low: 0, high: 0 }
+          : field
+      )
     );
   };
 
-  const handleSliderChange = (
-    fieldId,
-    newValue
-  ) => {
-    if (
-      !Array.isArray(newValue) ||
-      newValue.length !== 2
-    ) {
-      return;
-    }
-
-    setNormalFields(
-      (currentFields) =>
-        currentFields.map((field) =>
-          String(field.id) ===
-            String(fieldId)
-            ? {
-              ...field,
-              low: newValue[0],
-              high: newValue[1],
-            }
-            : field
-        )
+  const handleSliderChange = (fieldId, newValue) => {
+    if (!Array.isArray(newValue) || newValue.length !== 2) return;
+    setNormalFields((currentFields) =>
+      currentFields.map((field) =>
+        String(field.id) === String(fieldId)
+          ? { ...field, low: newValue[0], high: newValue[1] }
+          : field
+      )
     );
   };
 
-  const resetFieldsFilterForm =
-    () => {
-      setNormalFields(
-        (currentFields) =>
-          currentFields.map(
-            (field) => ({
-              ...field,
-              low: 0,
-              high: 0,
-            })
-          )
-      );
-    };
-
-  const openFiltersSelection =
-    () => {
-      setModalType("filters");
-      setOpenModal(true);
-    };
-
-  const closeModal = () => {
-    setOpenModal(false);
+  const resetFieldsFilterForm = () => {
+    setNormalFields((currentFields) =>
+      currentFields.map((field) => ({ ...field, low: 0, high: 0 }))
+    );
   };
 
-  const confirmFilteringFields =
-    () => {
-      setOpenModal(false);
-    };
-
-  const handleCall = async (
-    agentId,
-    agentPhone
-  ) => {
-    if (!agentPhone) {
-      return;
-    }
-
-    try {
-      await axios.post(
-        TRACK_CALL_API,
-        {
-          agent_id: agentId,
-        },
-        {
-          timeout: REQUEST_TIMEOUT,
-          headers: {
-            Accept:
-              "application/json",
-          },
-        }
-      );
-    } catch (error) {
-      console.error(
-        "Call tracking error:",
-        error
-      );
-    } finally {
-      window.location.href =
-        `tel:${agentPhone}`;
-    }
+  const openFiltersSelection = () => {
+    setModalType("filters");
+    setOpenModal(true);
   };
+  const closeModal = () => setOpenModal(false);
+  const confirmFilteringFields = () => setOpenModal(false);
 
-  /**
-   * Tracking-only version (no `tel:` navigation).
-   * Used as the `onCallTracked` callback from the ContactDrawer,
-   * since the drawer itself handles the `tel:` link.
-   */
-  const handleCallTrackedOnly = async (
-    agentId
-  ) => {
+  const handleCall = async (agentId, agentPhone) => {
+    if (!agentPhone) return;
     try {
       await axios.post(
         TRACK_CALL_API,
         { agent_id: agentId },
-        {
-          timeout: REQUEST_TIMEOUT,
-          headers: {
-            Accept: "application/json",
-          },
-        }
+        { timeout: REQUEST_TIMEOUT, headers: { Accept: "application/json" } }
       );
     } catch (error) {
-      console.error(
-        "Call tracking error:",
-        error
-      );
+      console.error("Call tracking error:", error);
+    } finally {
+      window.location.href = `tel:${agentPhone}`;
     }
   };
 
-  /**
-   * Contact click — gate behind login for guests.
-   * Logged-in users go straight to the drawer.
-   */
+  const handleCallTrackedOnly = async (agentId) => {
+    try {
+      await axios.post(
+        TRACK_CALL_API,
+        { agent_id: agentId },
+        { timeout: REQUEST_TIMEOUT, headers: { Accept: "application/json" } }
+      );
+    } catch (error) {
+      console.error("Call tracking error:", error);
+    }
+  };
+
   const handleContactClick = () => {
     requireAuth(
       () => setContactOpen(true),
@@ -1163,19 +581,16 @@ const RealestateSingle = ({
     );
   };
 
-  /**
-   * Structured data.
-   */
+  // -------------------- Structured Data (JSON-LD) --------------------
   const jsonLd = useMemo(() => {
-    if (!pageAvailable) {
-      return null;
-    }
-  
+    if (!pageAvailable) return null;
+
     const personId = `${canonical}#person`;
     const profilePageId = `${canonical}#profilepage`;
     const breadcrumbId = `${canonical}#breadcrumb`;
     const listingsId = `${canonical}#property-list`;
-  
+    const agentSchemaId = `${canonical}#realestateagent`;
+
     const postalAddress = {
       "@type": "PostalAddress",
       addressCountry: "IR",
@@ -1183,25 +598,10 @@ const RealestateSingle = ({
       ...(neighborhoodName ? { addressRegion: neighborhoodName } : {}),
       ...(address ? { streetAddress: address } : {}),
     };
-  
-    const itemListElements = allWorkers.slice(0, 20).map((worker, index) => {
-      const workerUrl = getWorkerUrl(worker);
-      return {
-        "@type": "ListItem",
-        position: index + 1,
-        name: getWorkerName(worker),
-        ...(workerUrl ? { url: workerUrl } : {}),
-      };
-    });
-  
-    // Breadcrumb — فقط آیتم‌هایی با name و item معتبر
+
+    // 1) BreadcrumbList
     const breadcrumbItems = [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "بوملکس",
-        item: SITE_URL,
-      },
+      { "@type": "ListItem", position: 1, name: "بوملکس", item: SITE_URL },
       {
         "@type": "ListItem",
         position: 2,
@@ -1209,7 +609,6 @@ const RealestateSingle = ({
         item: `${SITE_URL}/agents`,
       },
     ];
-  
     if (cityName) {
       breadcrumbItems.push({
         "@type": "ListItem",
@@ -1231,14 +630,13 @@ const RealestateSingle = ({
         item: canonical,
       });
     }
-  
     const breadcrumbSchema = {
       "@type": "BreadcrumbList",
       "@id": breadcrumbId,
       itemListElement: breadcrumbItems,
     };
-  
-    // ProfilePage — ساختار ساده و استاندارد
+
+    // 2) ProfilePage
     const profilePageSchema = {
       "@type": "ProfilePage",
       "@id": profilePageId,
@@ -1250,12 +648,14 @@ const RealestateSingle = ({
       isPartOf: { "@id": `${SITE_URL}/#website` },
       mainEntity: { "@id": personId },
       breadcrumb: { "@id": breadcrumbId },
-      ...(agentProfileImage ? { primaryImageOfPage: { "@id": `${canonical}#profile-image` } } : {}),
-      ...(realstate?.created_at ? { dateCreated: realstate.created_at } : {}),
-      ...(realstate?.updated_at ? { dateModified: realstate.updated_at } : {}),
+      ...(agentProfileImage
+        ? { primaryImageOfPage: { "@id": `${canonical}#profile-image` } }
+        : {}),
+      ...(realstate?.created_at ? { dateCreated: toIsoDate(realstate.created_at) } : {}),
+      ...(realstate?.updated_at ? { dateModified: toIsoDate(realstate.updated_at) } : {}),
     };
-  
-    // Person — بدون mainEntityOfPage برای جلوگیری از حلقه
+
+    // 3) Person
     const personSchema = {
       "@type": "Person",
       "@id": personId,
@@ -1265,58 +665,147 @@ const RealestateSingle = ({
       description: seoData.description,
       knowsAbout: ["Real Estate", "املاک", "مشاور املاک"],
       ...(phone ? { telephone: phone } : {}),
-      ...(agentProfileImage ? { image: { "@id": `${canonical}#profile-image` } } : {}),
+      ...(agentProfileImage
+        ? { image: { "@id": `${canonical}#profile-image` } }
+        : {}),
       ...(agencyName ? { worksFor: { "@id": `${canonical}#agency` } } : {}),
-      ...(cityName ? {
-        workLocation: {
-          "@type": "Place",
-          name: cityName,
-          ...(address ? { address: postalAddress } : {}),
-        },
-      } : {}),
+      ...(cityName
+        ? {
+            workLocation: {
+              "@type": "Place",
+              name: cityName,
+              ...(address ? { address: postalAddress } : {}),
+            },
+          }
+        : {}),
       subjectOf: { "@id": listingsId },
     };
-  
-    // Agency — فقط اگر واقعاً وجود داشته باشد
-    const agencySchema = agencyName ? {
-      "@type": "RealEstateAgent",
-      "@id": `${canonical}#agency`,
-      name: agencyName,
-      ...(phone ? { telephone: phone } : {}),
-      ...(cityName || neighborhoodName || address ? { address: postalAddress } : {}),
-      ...(cityName ? { areaServed: { "@type": "City", name: cityName } } : {}),
-      ...(realstate?.latitude && realstate?.longitude ? {
-        geo: {
-          "@type": "GeoCoordinates",
-          latitude: toNumber(realstate.latitude),
-          longitude: toNumber(realstate.longitude),
+
+    // 4) Agency / RealEstateAgent
+    const agencySchema = agencyName
+      ? {
+          "@type": "RealEstateAgent",
+          "@id": `${canonical}#agency`,
+          name: agencyName,
+          ...(phone ? { telephone: phone } : {}),
+          ...(cityName || neighborhoodName || address
+            ? { address: postalAddress }
+            : {}),
+          ...(cityName
+            ? { areaServed: { "@type": "City", name: cityName } }
+            : {}),
+          ...(realstate?.latitude && realstate?.longitude
+            ? {
+                geo: {
+                  "@type": "GeoCoordinates",
+                  latitude: toNumber(realstate.latitude),
+                  longitude: toNumber(realstate.longitude),
+                },
+              }
+            : {}),
+          employee: { "@id": personId },
+        }
+      : null;
+
+    // 5) Profile image
+    const profileImageSchema = agentProfileImage
+      ? {
+          "@type": "ImageObject",
+          "@id": `${canonical}#profile-image`,
+          url: agentProfileImage,
+          contentUrl: agentProfileImage,
+          name: agentImageAlt,
+          caption: agentImageAlt,
+          inLanguage: "fa-IR",
+          representativeOfPage: true,
+          about: { "@id": personId },
+        }
+      : null;
+
+    // 6) ItemList with Product/Offer (Rich Result eligible)
+    const itemListElements = allWorkers.slice(0, 20).map((worker, index) => {
+      const workerUrl = getWorkerUrl(worker);
+      const workerName = getWorkerName(worker);
+      const price = toIRR(
+        worker?.price ||
+          worker?.specialvalue2 ||
+          worker?.amount ||
+          worker?.price_total
+      );
+      const image = safeEncodeUrl(
+        worker?.thumb || worker?.image || worker?.image_url || agentProfileImage || seoData.image
+      );
+
+      if (!price) {
+        return {
+          "@type": "ListItem",
+          position: index + 1,
+          name: workerName,
+          ...(workerUrl ? { url: workerUrl } : {}),
+        };
+      }
+
+      return {
+        "@type": "ListItem",
+        position: index + 1,
+        url: workerUrl,
+        item: {
+          "@type": "Product",
+          "@id": `${workerUrl}#product`,
+          name: workerName,
+          ...(workerUrl ? { url: workerUrl } : {}),
+          ...(image ? { image } : {}),
+          category: "Real Estate",
+          brand: { "@type": "Brand", name: "بوملکس" },
+          offers: {
+            "@type": "Offer",
+            price,
+            priceCurrency: "IRR",
+            availability: "https://schema.org/InStock",
+            ...(workerUrl ? { url: workerUrl } : {}),
+            hasMerchantReturnPolicy: {
+              "@type": "MerchantReturnPolicy",
+              applicableCountry: "IR",
+              returnPolicyCategory:
+                "https://schema.org/MerchantReturnNotPermitted",
+            },
+          },
         },
-      } : {}),
-      employee: { "@id": personId },
-    } : null;
-  
-    const profileImageSchema = agentProfileImage ? {
-      "@type": "ImageObject",
-      "@id": `${canonical}#profile-image`,
-      url: agentProfileImage,
-      contentUrl: agentProfileImage,
-      name: agentImageAlt,
-      caption: agentImageAlt,
-      inLanguage: "fa-IR",
-      representativeOfPage: true,
-      about: { "@id": personId },
-    } : null;
-  
+      };
+    });
+
     const itemListSchema = {
       "@type": "ItemList",
       "@id": listingsId,
-      name: cityName ? `فایل‌های ملکی ${agentName} در ${cityName}` : `فایل‌های ملکی ${agentName}`,
+      name: cityName
+        ? `فایل‌های ملکی ${agentName} در ${cityName}`
+        : `فایل‌های ملکی ${agentName}`,
       numberOfItems: itemListElements.length,
       itemListOrder: "https://schema.org/ItemListOrderAscending",
       itemListElement: itemListElements,
       about: { "@id": personId },
     };
-  
+
+    // 7) CollectionPage wrapping the ItemList
+    const collectionSchema = {
+      "@type": "CollectionPage",
+      "@id": `${canonical}#collection`,
+      url: canonical,
+      name: seoData.title,
+      description: seoData.description,
+      inLanguage: "fa-IR",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      mainEntity: { "@id": listingsId },
+      ...(cityName
+        ? {
+            about: {
+              "@type": "City",
+              name: cityName,
+            },
+          }
+        : {}),
+    };
+
     return {
       "@context": "https://schema.org",
       "@graph": [
@@ -1328,6 +817,7 @@ const RealestateSingle = ({
           inLanguage: "fa-IR",
         },
         profilePageSchema,
+        collectionSchema,
         personSchema,
         ...(agencySchema ? [agencySchema] : []),
         ...(profileImageSchema ? [profileImageSchema] : []),
@@ -1336,60 +826,50 @@ const RealestateSingle = ({
       ],
     };
   }, [
-    address, agentImageAlt, agentName, agentProfileImage, agencyName,
-    allWorkers, canonical, cityName, neighborhoodName, pageAvailable,
-    pageHeading, phone, realstate, seoData.description, seoData.title,
+    address,
+    agentImageAlt,
+    agentName,
+    agentProfileImage,
+    agencyName,
+    allWorkers,
+    canonical,
+    cityName,
+    neighborhoodName,
+    pageAvailable,
+    pageHeading,
+    phone,
+    realstate,
+    seoData.description,
+    seoData.title,
+    seoData.image,
   ]);
 
-  const serializedJsonLd =
-    useMemo(() => {
-      if (!jsonLd) {
-        return "";
-      }
+  const serializedJsonLd = useMemo(() => {
+    if (!jsonLd) return "";
+    return JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+  }, [jsonLd]);
 
-      return JSON.stringify(
-        jsonLd
-      ).replace(
-        /</g,
-        "\\u003c"
-      );
-    }, [jsonLd]);
-
+  // -------------------- Rendering --------------------
   const renderRealstate = () => {
     if (realstate?.id) {
       return (
         <RealstateCard
           realstate={realstate}
-          slug={
-            realstate?.slug ||
-            pageId
-          }
+          slug={realstate?.slug || pageId}
           agentName={agentName}
           agencyName={agencyName}
           imageAlt={agentImageAlt}
         />
       );
     }
-
     return <RealstateSkeleton />;
   };
 
   const renderWorkers = () => {
-    if (
-      filteredWorkers.length === 0
-    ) {
+    if (filteredWorkers.length === 0) {
       return (
-        <Grid
-          item
-          md={12}
-          xs={12}
-        >
-          <p
-            style={{
-              textAlign: "center",
-              width: "100%",
-            }}
-          >
+        <Grid item md={12} xs={12}>
+          <p style={{ textAlign: "center", width: "100%" }}>
             متأسفانه موردی یافت نشد
           </p>
         </Grid>
@@ -1399,600 +879,299 @@ const RealestateSingle = ({
     return (
       <LazyLoader
         items={filteredWorkers}
-        itemsPerPage={
-          WORKERS_PER_PAGE
-        }
+        itemsPerPage={WORKERS_PER_PAGE}
         renderItem={(worker) => {
-          const workerPath =
-            worker?.id
-              ? `/worker/${encodeURIComponent(
-                String(worker.id)
-              )}`
-              : "#";
+          const workerPath = worker?.id
+            ? `/worker/${encodeURIComponent(String(worker.id))}`
+            : "#";
 
           return (
-            <Grid
-              item
-              md={4}
-              xs={12}
-              key={
-                worker?.id ||
-                worker?.slug
-              }
-            >
-              <Link
-                href={workerPath}
-                legacyBehavior
-              >
-                <a
-                  aria-label={`مشاهده ${getWorkerName(
-                    worker
-                  )}`}
-                >
-                  <WorkerCard
-                    worker={worker}
-                  />
+            <Grid item md={4} xs={12} key={worker?.id || worker?.slug}>
+              <Link href={workerPath} legacyBehavior>
+                <a aria-label={`مشاهده ${getWorkerName(worker)}`}>
+                  <WorkerCard worker={worker} />
                 </a>
               </Link>
             </Grid>
           );
         }}
-        loadingComponent={
-          <p
-            style={{
-              textAlign:
-                "center",
-            }}
-          >
-            در حال بارگذاری...
-          </p>
-        }
+        loadingComponent={<p style={{ textAlign: "center" }}>در حال بارگذاری...</p>}
         endComponent={
-          <p
-            style={{
-              textAlign:
-                "center",
-            }}
-          >
-            همه فایل‌ها بارگذاری
-            شدند ✅
-          </p>
+          <p style={{ textAlign: "center" }}>همه فایل‌ها بارگذاری شدند ✅</p>
         }
         grid
-        gridProps={{
-          spacing: 2,
-        }}
-        itemProps={{
-          xl: 3,
-          md: 4,
-          xs: 12,
-        }}
+        gridProps={{ spacing: 2 }}
+        itemProps={{ xl: 3, md: 4, xs: 12 }}
       />
     );
   };
 
-  const renderFilteringHeader =
-    () => {
-      if (!showFiltersStatus) {
-        return null;
-      }
+  const renderFilteringHeader = () => {
+    if (!showFiltersStatus) return null;
+    return <div className={Styles["header-wrapper"]}><Box sx={{ flexGrow: 0 }} /></div>;
+  };
+
+  const renderSelectedFilters = () => {
+    if (!selectedCategoryId) return null;
+    const selectedFields = normalFields.filter(
+      (field) =>
+        Number(field?.special) === 1 &&
+        (toNumber(field?.low, 0) > 0 || toNumber(field?.high, 0) > 0)
+    );
+    if (selectedFields.length === 0) return null;
+
+    return (
+      <div>
+        <Box sx={{ flexGrow: 1 }}>
+          <Grid container spacing={2}>
+            {selectedFields.map((field) => (
+              <Grid item key={field.id}>
+                <Button
+                  variant="outlined"
+                  color="error"
+                  startIcon={<DeleteIcon />}
+                  onClick={() => deleteFieldFilter(field.id)}
+                >
+                  {field.value}
+                </Button>
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+      </div>
+    );
+  };
+
+  const renderFiltersButton = () => {
+    if (!selectedCategoryId || selectedCategoryId === "all") return null;
+    return (
+      <div className={Styles["neighborhood-icon-wrapper"]}>
+        <Button
+          onClick={openFiltersSelection}
+          endIcon={<TuneIcon />}
+          variant="text"
+          size="medium"
+          fullWidth
+          style={{ backgroundColor: "white", margin: 10 }}
+        >
+          <div>
+            فیلترهای بیشتر
+            {activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ""}
+          </div>
+        </Button>
+      </div>
+    );
+  };
+
+  const renderCategoryButtons = () => {
+    if (categories.length === 0) return null;
+    return (
+      <Container
+        maxWidth="lg"
+        sx={{
+          mt: 3,
+          mb: 1,
+          paddingTop: 2,
+          textAlign: "center",
+          paddingX: { xs: 1, sm: 2 },
+        }}
+      >
+        <Box
+          sx={{
+            display: "flex",
+            gap: 1,
+            overflowX: "auto",
+            overflowY: "hidden",
+            paddingBottom: 1,
+            direction: "rtl",
+            "& > *": { flexShrink: 0 },
+            "&::-webkit-scrollbar": { display: "none" },
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+            minHeight: 48,
+            alignItems: "center",
+          }}
+        >
+          <Button
+            variant={
+              !selectedCategoryId || selectedCategoryId === "all"
+                ? "contained"
+                : "outlined"
+            }
+            onClick={() => handleCategorySelect("all")}
+            sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
+          >
+            همه فایل‌ها
+          </Button>
+
+          {categories.map((category) => (
+            <Button
+              key={category.id}
+              variant={
+                String(selectedCategoryId) === String(category.id)
+                  ? "contained"
+                  : "outlined"
+              }
+              onClick={() => handleCategorySelect(category)}
+              sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
+            >
+              {category.name || category.title}
+            </Button>
+          ))}
+        </Box>
+        {renderFiltersButton()}
+      </Container>
+    );
+  };
+
+  const renderModalTitle = () => {
+    if (modalType !== "filters") return null;
+    return (
+      <p id="filters-modal-title" className={Styles["modal-header-title"]}>
+        فیلترهای {selectedCategoryName} ({filteredWorkers.length} فایل موجود)
+      </p>
+    );
+  };
+
+  const renderFieldsFilters = () => {
+    if (loadingCategoryFields) return <SpinnerModalLoader />;
+    const specialFields = normalFields.filter(
+      (field) => Number(field?.special) === 1
+    );
+    if (specialFields.length === 0) {
+      return (
+        <p id="filters-modal-description" style={{ textAlign: "center", padding: 20 }}>
+          فیلتری برای این دسته‌بندی موجود نیست.
+        </p>
+      );
+    }
+
+    return specialFields.map((field) => {
+      const minimum = toNumber(field.min_range, 0);
+      const maximum = toNumber(field.max_range, minimum);
+      const low =
+        toNumber(field.low, 0) > 0 ? toNumber(field.low) : minimum;
+      const high =
+        toNumber(field.high, 0) > 0 ? toNumber(field.high) : maximum;
+      const filterIsActive =
+        toNumber(field.low, 0) > 0 || toNumber(field.high, 0) > 0;
 
       return (
-        <div
-          className={
-            Styles[
-            "header-wrapper"
-            ]
-          }
-        >
-          <Box
-            sx={{
-              flexGrow: 0,
-            }}
+        <div key={field.id}>
+          <Accordion>
+            <AccordionSummary
+              expandIcon={<ExpandMoreIcon />}
+              aria-controls={`filter-${field.id}-content`}
+              id={`filter-${field.id}-header`}
+            >
+              {filterIsActive && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  color="error"
+                  startIcon={<CancelIcon />}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    deleteFieldFilter(field.id);
+                  }}
+                >
+                  حذف
+                </Button>
+              )}
+              <p
+                style={{
+                  direction: "rtl",
+                  textAlign: "right",
+                  marginRight: 10,
+                  color: "gray",
+                  fontSize: 14,
+                  padding: 10,
+                  marginLeft: 10,
+                  width: "100%",
+                }}
+              >
+                {field.value}
+              </p>
+            </AccordionSummary>
+
+            <AccordionDetails>
+              <div id={`filter-${field.id}-content`} style={{ padding: "20px 50px" }}>
+                <Slider
+                  getAriaLabel={() => `محدوده ${field.value}`}
+                  value={[low, high]}
+                  onChange={(event, newValue) =>
+                    handleSliderChange(field.id, newValue)
+                  }
+                  valueLabelFormat={numberFormatter}
+                  valueLabelDisplay="on"
+                  min={minimum}
+                  max={maximum}
+                  disableSwap
+                />
+              </div>
+            </AccordionDetails>
+          </Accordion>
+          <Divider
+            sx={{ borderBottomWidth: 2, background: "#555", margin: 3 }}
+            fullWidth
           />
         </div>
       );
-    };
+    });
+  };
 
-  const renderSelectedFilters =
-    () => {
-      if (
-        !selectedCategoryId
-      ) {
-        return null;
-      }
-
-      const selectedFields =
-        normalFields.filter(
-          (field) =>
-            Number(
-              field?.special
-            ) === 1 &&
-            (toNumber(
-              field?.low,
-              0
-            ) > 0 ||
-              toNumber(
-                field?.high,
-                0
-              ) > 0)
-        );
-
-      if (
-        selectedFields.length === 0
-      ) {
-        return null;
-      }
-
-      return (
-        <div>
-          <Box
-            sx={{
-              flexGrow: 1,
-            }}
-          >
-            <Grid
-              container
-              spacing={2}
-            >
-              {selectedFields.map(
-                (field) => (
-                  <Grid
-                    item
-                    key={field.id}
-                  >
-                    <Button
-                      variant="outlined"
-                      color="error"
-                      startIcon={
-                        <DeleteIcon />
-                      }
-                      onClick={() =>
-                        deleteFieldFilter(
-                          field.id
-                        )
-                      }
-                    >
-                      {field.value}
-                    </Button>
-                  </Grid>
-                )
-              )}
+  const renderModalContent = () => {
+    if (loading) return <SpinnerModalLoader />;
+    if (modalType !== "filters") return null;
+    return (
+      <div style={{ padding: 10 }}>
+        <div className={Styles["modal-header"]}>
+          <Box sx={{ flexGrow: 1 }}>
+            <Grid container spacing={2}>
+              <Grid item md={2} xs={2}>
+                <Button
+                  onClick={closeModal}
+                  variant="text"
+                  aria-label="بستن پنجره فیلترها"
+                >
+                  <CloseIcon className={Styles["modal-header-close-button"]} />
+                </Button>
+              </Grid>
+              <Grid item md={10} xs={10}>
+                {renderModalTitle()}
+              </Grid>
             </Grid>
           </Box>
         </div>
-      );
-    };
-
-  const renderFiltersButton =
-    () => {
-      if (
-        !selectedCategoryId ||
-        selectedCategoryId ===
-        "all"
-      ) {
-        return null;
-      }
-
-      return (
-        <div
-          className={
-            Styles[
-            "neighborhood-icon-wrapper"
-            ]
-          }
-        >
+        {renderFieldsFilters()}
+        <div className={Styles["neighborhood-modal-footer-wrapper"]}>
           <Button
-            onClick={
-              openFiltersSelection
-            }
-            endIcon={<TuneIcon />}
+            size="large"
             variant="text"
-            size="medium"
-            fullWidth
             style={{
-              backgroundColor:
-                "white",
-              margin: 10,
+              fontSize: 13,
+              paddingRight: 20,
+              background: "white",
+              border: "1px solid black",
+              marginRight: 10,
+              textAlign: "center",
             }}
+            onClick={resetFieldsFilterForm}
           >
-            <div>
-              فیلترهای بیشتر
-              {activeFiltersCount >
-                0
-                ? ` (${activeFiltersCount})`
-                : ""}
-            </div>
+            حذف فیلترها
+          </Button>
+          <Button
+            size="large"
+            variant="contained"
+            style={{ fontSize: 15, width: 200 }}
+            onClick={confirmFilteringFields}
+          >
+            تأیید
           </Button>
         </div>
-      );
-    };
-
-  const renderCategoryButtons =
-    () => {
-      if (
-        categories.length === 0
-      ) {
-        return null;
-      }
-
-      return (
-        <Container
-          maxWidth="lg"
-          sx={{
-            mt: 3,
-            mb: 1,
-            paddingTop: 2,
-            textAlign: "center",
-            paddingX: { xs: 1, sm: 2 },
-          }}
-        >
-          <Box
-            sx={{
-              display: "flex",
-              gap: 1,
-              overflowX: "auto",
-              overflowY: "hidden",
-              paddingBottom: 1,
-              direction: "rtl",
-              "& > *": { flexShrink: 0 },
-              "&::-webkit-scrollbar": { display: "none" },
-              scrollbarWidth: "none",
-              msOverflowStyle: "none",
-              minHeight: 48,
-              alignItems: "center",
-            }}
-          >
-            <Button
-              variant={!selectedCategoryId || selectedCategoryId === "all" ? "contained" : "outlined"}
-              onClick={() => handleCategorySelect("all")}
-              sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
-            >
-              همه فایل‌ها
-            </Button>
-
-            {categories.map((category) => (
-              <Button
-                key={category.id}
-                variant={String(selectedCategoryId) === String(category.id) ? "contained" : "outlined"}
-                onClick={() => handleCategorySelect(category)}
-                sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
-              >
-                {category.name || category.title}
-              </Button>
-            ))}
-          </Box>
-
-          {renderFiltersButton()}
-        </Container>
-      );
-    };
-
-  const renderModalTitle =
-    () => {
-      if (
-        modalType !== "filters"
-      ) {
-        return null;
-      }
-
-      return (
-        <p
-          id="filters-modal-title"
-          className={
-            Styles[
-            "modal-header-title"
-            ]
-          }
-        >
-          فیلترهای{" "}
-          {selectedCategoryName} (
-          {filteredWorkers.length} فایل
-          موجود)
-        </p>
-      );
-    };
-
-  const renderFieldsFilters =
-    () => {
-      if (
-        loadingCategoryFields
-      ) {
-        return (
-          <SpinnerModalLoader />
-        );
-      }
-
-      const specialFields =
-        normalFields.filter(
-          (field) =>
-            Number(
-              field?.special
-            ) === 1
-        );
-
-      if (
-        specialFields.length === 0
-      ) {
-        return (
-          <p
-            id="filters-modal-description"
-            style={{
-              textAlign:
-                "center",
-              padding: 20,
-            }}
-          >
-            فیلتری برای این دسته‌بندی
-            موجود نیست.
-          </p>
-        );
-      }
-
-      return specialFields.map(
-        (field) => {
-          const minimum =
-            toNumber(
-              field.min_range,
-              0
-            );
-
-          const maximum =
-            toNumber(
-              field.max_range,
-              minimum
-            );
-
-          const low =
-            toNumber(
-              field.low,
-              0
-            ) > 0
-              ? toNumber(
-                field.low
-              )
-              : minimum;
-
-          const high =
-            toNumber(
-              field.high,
-              0
-            ) > 0
-              ? toNumber(
-                field.high
-              )
-              : maximum;
-
-          const filterIsActive =
-            toNumber(
-              field.low,
-              0
-            ) > 0 ||
-            toNumber(
-              field.high,
-              0
-            ) > 0;
-
-          return (
-            <div key={field.id}>
-              <Accordion>
-                <AccordionSummary
-                  expandIcon={
-                    <ExpandMoreIcon />
-                  }
-                  aria-controls={`filter-${field.id}-content`}
-                  id={`filter-${field.id}-header`}
-                >
-                  {filterIsActive && (
-                    <Button
-                      variant="outlined"
-                      size="small"
-                      color="error"
-                      startIcon={
-                        <CancelIcon />
-                      }
-                      onClick={(
-                        event
-                      ) => {
-                        event.stopPropagation();
-
-                        deleteFieldFilter(
-                          field.id
-                        );
-                      }}
-                    >
-                      حذف
-                    </Button>
-                  )}
-
-                  <p
-                    style={{
-                      direction:
-                        "rtl",
-                      textAlign:
-                        "right",
-                      marginRight:
-                        10,
-                      color: "gray",
-                      fontSize: 14,
-                      padding: 10,
-                      marginLeft: 10,
-                      width: "100%",
-                    }}
-                  >
-                    {field.value}
-                  </p>
-                </AccordionSummary>
-
-                <AccordionDetails>
-                  <div
-                    id={`filter-${field.id}-content`}
-                    style={{
-                      padding:
-                        "20px 50px",
-                    }}
-                  >
-                    <Slider
-                      getAriaLabel={() =>
-                        `محدوده ${field.value}`
-                      }
-                      value={[
-                        low,
-                        high,
-                      ]}
-                      onChange={(
-                        event,
-                        newValue
-                      ) =>
-                        handleSliderChange(
-                          field.id,
-                          newValue
-                        )
-                      }
-                      valueLabelFormat={
-                        numberFormatter
-                      }
-                      valueLabelDisplay="on"
-                      min={minimum}
-                      max={maximum}
-                      disableSwap
-                    />
-                  </div>
-                </AccordionDetails>
-              </Accordion>
-
-              <Divider
-                sx={{
-                  borderBottomWidth:
-                    2,
-                  background:
-                    "#555",
-                  margin: 3,
-                }}
-                fullWidth
-              />
-            </div>
-          );
-        }
-      );
-    };
-
-  const renderModalContent =
-    () => {
-      if (loading) {
-        return (
-          <SpinnerModalLoader />
-        );
-      }
-
-      if (
-        modalType !== "filters"
-      ) {
-        return null;
-      }
-
-      return (
-        <div
-          style={{
-            padding: 10,
-          }}
-        >
-          <div
-            className={
-              Styles[
-              "modal-header"
-              ]
-            }
-          >
-            <Box
-              sx={{
-                flexGrow: 1,
-              }}
-            >
-              <Grid
-                container
-                spacing={2}
-              >
-                <Grid
-                  item
-                  md={2}
-                  xs={2}
-                >
-                  <Button
-                    onClick={
-                      closeModal
-                    }
-                    variant="text"
-                    aria-label="بستن پنجره فیلترها"
-                  >
-                    <CloseIcon
-                      className={
-                        Styles[
-                        "modal-header-close-button"
-                        ]
-                      }
-                    />
-                  </Button>
-                </Grid>
-
-                <Grid
-                  item
-                  md={10}
-                  xs={10}
-                >
-                  {renderModalTitle()}
-                </Grid>
-              </Grid>
-            </Box>
-          </div>
-
-          {renderFieldsFilters()}
-
-          <div
-            className={
-              Styles[
-              "neighborhood-modal-footer-wrapper"
-              ]
-            }
-          >
-            <Button
-              size="large"
-              variant="text"
-              style={{
-                fontSize: 13,
-                paddingRight: 20,
-                background:
-                  "white",
-                border:
-                  "1px solid black",
-                marginRight: 10,
-                textAlign:
-                  "center",
-              }}
-              onClick={
-                resetFieldsFilterForm
-              }
-            >
-              حذف فیلترها
-            </Button>
-
-            <Button
-              size="large"
-              variant="contained"
-              style={{
-                fontSize: 15,
-                width: 200,
-              }}
-              onClick={
-                confirmFilteringFields
-              }
-            >
-              تأیید
-            </Button>
-          </div>
-        </div>
-      );
-    };
+      </div>
+    );
+  };
 
   const renderModal = () => (
     <Modal
@@ -2001,43 +1180,17 @@ const RealestateSingle = ({
       aria-labelledby="filters-modal-title"
       aria-describedby="filters-modal-description"
     >
-      <Box
-        className={
-          Styles[
-          "modal-wrapper"
-          ]
-        }
-      >
-        {renderModalContent()}
-      </Box>
+      <Box className={Styles["modal-wrapper"]}>{renderModalContent()}</Box>
     </Modal>
   );
 
   const renderContent = () => {
     if (initialServerError) {
       return (
-        <main
-          className="spinnerImageView"
-          dir="rtl"
-        >
-          <div
-            style={{
-              padding: 40,
-              textAlign: "center",
-            }}
-          >
-            <p>
-              در حال حاضر دریافت
-              اطلاعات این مشاور املاک
-              امکان‌پذیر نیست.
-            </p>
-
-            <Button
-              variant="contained"
-              onClick={() =>
-                window.location.reload()
-              }
-            >
+        <main className="spinnerImageView" dir="rtl">
+          <div style={{ padding: 40, textAlign: "center" }}>
+            <p>در حال حاضر دریافت اطلاعات این مشاور املاک امکان‌پذیر نیست.</p>
+            <Button variant="contained" onClick={() => window.location.reload()}>
               تلاش دوباره
             </Button>
           </div>
@@ -2061,11 +1214,16 @@ const RealestateSingle = ({
 
     return (
       <main dir="rtl">
-                <article
-          itemScope
-          itemType="https://schema.org/ProfilePage"
-        >
-          {/* تعریف کامل و استاندارد mainEntity برای ProfilePage */}
+        {/* JSON-LD directly in SSR body (NOT in afterInteractive) */}
+        {serializedJsonLd && (
+          <script
+            id="agent-jsonld"
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: serializedJsonLd }}
+          />
+        )}
+
+        <article itemScope itemType="https://schema.org/ProfilePage">
           <div
             itemProp="mainEntity"
             itemScope
@@ -2074,7 +1232,9 @@ const RealestateSingle = ({
           >
             {agentName && <meta itemProp="name" content={agentName} />}
             {phone && <meta itemProp="telephone" content={phone} />}
-            {agentProfileImage && <link itemProp="image" href={agentProfileImage} />}
+            {agentProfileImage && (
+              <link itemProp="image" href={agentProfileImage} />
+            )}
             {cityName && (
               <div
                 itemProp="address"
@@ -2086,65 +1246,34 @@ const RealestateSingle = ({
               </div>
             )}
 
-            <div
-              className={
-                Styles[
-                "realstate-items-wrapper"
-                ]
-              }
-            >
+            <div className={Styles["realstate-items-wrapper"]}>
               <div>
-                <Box
-                  sx={{
-                    flexGrow: 1,
-                  }}
-                >
-                  <Grid
-                    container
-                    spacing={2}
-                  >
-                    <Grid
-                      item
-                      md={2}
-                      xs={0}
-                    />
-
-                    <Grid
-                      item
-                      md={8}
-                      xs={12}
-                    >
+                <Box sx={{ flexGrow: 1 }}>
+                  <Grid container spacing={2}>
+                    <Grid item md={2} xs={0} />
+                    <Grid item md={8} xs={12}>
                       {renderRealstate()}
                     </Grid>
-
-                    <Grid
-                      item
-                      md={2}
-                      xs={0}
-                    />
+                    <Grid item md={2} xs={0} />
                   </Grid>
                 </Box>
               </div>
 
               {!contactOpen && (
                 <div
-                  className={
-                    Styles[
-                    "contact-wrapper"
-                    ]
-                  }
-                  style={{ 
-                    position: "fixed", 
-                    bottom: 0,         
-                    left: 0,           
-                    right: 0,          
-                    zIndex: 9999999,      
-                    background: "#fff", 
-                    padding: "10px 0",  
-                    margin: 0, 
-                    width: "100%", 
+                  className={Styles["contact-wrapper"]}
+                  style={{
+                    position: "fixed",
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    zIndex: 9999999,
+                    background: "#fff",
+                    padding: "10px 0",
+                    margin: 0,
+                    width: "100%",
                     display: "block",
-                    boxShadow: "0 -2px 10px rgba(0,0,0,0.05)" 
+                    boxShadow: "0 -2px 10px rgba(0,0,0,0.05)",
                   }}
                 >
                   <Button
@@ -2158,9 +1287,9 @@ const RealestateSingle = ({
                         : "شماره تماس موجود نیست"
                     }
                     sx={{
-                      width: "90%", 
-                      margin: "0 auto", 
-                      display: "flex", 
+                      width: "90%",
+                      margin: "0 auto",
+                      display: "flex",
                       background: phone
                         ? "linear-gradient(135deg, #0066cc 0%, #004a99 100%)"
                         : "#e0e0e0",
@@ -2183,7 +1312,6 @@ const RealestateSingle = ({
                       },
                     }}
                   >
-                    {/* White icon badge */}
                     <span
                       style={{
                         display: "inline-flex",
@@ -2198,7 +1326,6 @@ const RealestateSingle = ({
                     >
                       <CallIcon style={{ fontSize: 16 }} />
                     </span>
-
                     <span
                       style={{
                         direction: "ltr",
@@ -2207,9 +1334,7 @@ const RealestateSingle = ({
                         fontSize: 18,
                       }}
                     >
-                      {phone
-                        ? maskPhone(phone)
-                        : "شماره تماس ثبت نشده"}
+                      {phone ? maskPhone(phone) : "شماره تماس ثبت نشده"}
                     </span>
                   </Button>
                 </div>
@@ -2221,19 +1346,12 @@ const RealestateSingle = ({
 
               <section
                 aria-labelledby="agent-properties-title"
-                style={{
-                  maxWidth: 1200,
-                  margin:
-                    "20px auto",
-                  padding:
-                    "0 16px",
-                }}
+                style={{ maxWidth: 1200, margin: "20px auto", padding: "0 16px" }}
               >
                 <h2
                   id="agent-properties-title"
                   style={{
-                    textAlign:
-                      "right",
+                    textAlign: "right",
                     fontSize: 20,
                     fontWeight: 700,
                     marginBottom: 20,
@@ -2243,20 +1361,11 @@ const RealestateSingle = ({
                     ? `فایل‌های ملکی ${agentName} در ${cityName}`
                     : `فایل‌های ملکی ${agentName}`}
                 </h2>
-
-                <div
-                  style={{
-                    display: "flex",
-                  }}
-                >
-                  {renderWorkers()}
-                </div>
+                <div style={{ display: "flex" }}>{renderWorkers()}</div>
               </section>
             </div>
           </div>
         </article>
-
-
       </main>
     );
   };
@@ -2264,116 +1373,24 @@ const RealestateSingle = ({
   return (
     <div className="realstate-contents-wrapper">
       <Head>
-        <title>
-          {seoData.title}
-        </title>
-
-        <meta
-          name="description"
-          content={
-            seoData.description
-          }
-        />
-
-        <meta
-          name="robots"
-          content={robotsContent}
-        />
-
-        <link
-          rel="canonical"
-          href={seoData.canonical}
-        />
-
-        <meta
-          property="og:locale"
-          content="fa_IR"
-        />
-
-        <meta
-          property="og:type"
-          content="profile"
-        />
-
-        <meta
-          property="og:site_name"
-          content="بوملکس"
-        />
-
-        <meta
-          property="og:title"
-          content={seoData.title}
-        />
-
-        <meta
-          property="og:description"
-          content={
-            seoData.description
-          }
-        />
-
-        <meta
-          property="og:url"
-          content={
-            seoData.canonical
-          }
-        />
-
-        <meta
-          property="og:image"
-          content={seoData.image}
-        />
-
-        <meta
-          property="og:image:secure_url"
-          content={seoData.image}
-        />
-
-        <meta
-          property="og:image:alt"
-          content={
-            seoData.imageAlt
-          }
-        />
-
-        <meta
-          name="twitter:card"
-          content="summary_large_image"
-        />
-
-        <meta
-          name="twitter:title"
-          content={seoData.title}
-        />
-
-        <meta
-          name="twitter:description"
-          content={
-            seoData.description
-          }
-        />
-
-        <meta
-          name="twitter:image"
-          content={seoData.image}
-        />
-
-        <meta
-          name="twitter:image:alt"
-          content={
-            seoData.imageAlt
-          }
-        />
-
-        {serializedJsonLd && (
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html:
-                serializedJsonLd,
-            }}
-          />
-        )}
+        <title>{seoData.title}</title>
+        <meta name="description" content={seoData.description} />
+        <meta name="robots" content={robotsContent} />
+        <link rel="canonical" href={seoData.canonical} />
+        <meta property="og:locale" content="fa_IR" />
+        <meta property="og:type" content="profile" />
+        <meta property="og:site_name" content="بوملکس" />
+        <meta property="og:title" content={seoData.title} />
+        <meta property="og:description" content={seoData.description} />
+        <meta property="og:url" content={seoData.canonical} />
+        <meta property="og:image" content={seoData.image} />
+        <meta property="og:image:secure_url" content={seoData.image} />
+        <meta property="og:image:alt" content={seoData.imageAlt} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={seoData.title} />
+        <meta name="twitter:description" content={seoData.description} />
+        <meta name="twitter:image" content={seoData.image} />
+        <meta name="twitter:image:alt" content={seoData.imageAlt} />
       </Head>
 
       {renderContent()}
@@ -2395,52 +1412,24 @@ const RealestateSingle = ({
   );
 };
 
-/**
- * Force clean component state when navigating between agent pages.
- */
-const RealestateSinglePage = (
-  props
-) => (
-  <RealestateSingle
-    key={props.pageId}
-    {...props}
-  />
+const RealestateSinglePage = (props) => (
+  <RealestateSingle key={props.pageId} {...props} />
 );
 
 export default RealestateSinglePage;
 
-export async function getServerSideProps(
-  context
-) {
-  const rawId =
-    context.params?.id;
+export async function getServerSideProps(context) {
+  const rawId = context.params?.id;
+  const pageId = Array.isArray(rawId) ? rawId[0] : rawId;
 
-  const pageId =
-    Array.isArray(rawId)
-      ? rawId[0]
-      : rawId;
-
-  if (
-    typeof pageId !== "string" ||
-    !pageId.trim()
-  ) {
-    return {
-      notFound: true,
-    };
+  if (typeof pageId !== "string" || !pageId.trim()) {
+    return { notFound: true };
   }
 
-  const normalizedPageId =
-    pageId.trim();
-
-  const rawResolvedUrl =
-    context.resolvedUrl || "";
-
+  const normalizedPageId = pageId.trim();
+  const rawResolvedUrl = context.resolvedUrl || "";
   const canonicalPath =
-    rawResolvedUrl
-      .split("?")[0]
-      .split("#")[0]
-      .replace(/\/+$/, "") ||
-    "/";
+    rawResolvedUrl.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
 
   context.res.setHeader(
     "Cache-Control",
@@ -2448,92 +1437,38 @@ export async function getServerSideProps(
   );
 
   try {
-    const response =
-      await axios.get(API_URL, {
-        params: {
-          realstate_id:
-            normalizedPageId,
-        },
-        timeout:
-          REQUEST_TIMEOUT,
-        headers: {
-          Accept:
-            "application/json",
-        },
-      });
+    const response = await axios.get(API_URL, {
+      params: { realstate_id: normalizedPageId },
+      timeout: REQUEST_TIMEOUT,
+      headers: { Accept: "application/json" },
+    });
 
-    const realstate =
-      response.data?.realstate ||
-      null;
+    const realstate = response.data?.realstate || null;
+    const workers = Array.isArray(response.data?.workers)
+      ? response.data.workers
+      : [];
+    const subcategories = Array.isArray(response.data?.subcategories)
+      ? response.data.subcategories
+      : [];
 
-    const workers =
-      Array.isArray(
-        response.data?.workers
-      )
-        ? response.data.workers
-        : [];
+    if (!realstate?.id) return { notFound: true };
 
-    const subcategories =
-      Array.isArray(
-        response.data
-          ?.subcategories
-      )
-        ? response.data
-          .subcategories
-        : [];
-
-    if (!realstate?.id) {
-      return {
-        notFound: true,
-      };
-    }
-
-    const serverAgentName =
-      getAgentName(realstate);
-
-    if (!serverAgentName) {
-      return {
-        notFound: true,
-      };
-    }
+    const serverAgentName = getAgentName(realstate);
+    if (!serverAgentName) return { notFound: true };
 
     return {
       props: {
-        pageId:
-          normalizedPageId,
+        pageId: normalizedPageId,
         canonicalPath,
-
-        initialRealstate:
-          makeSerializable(
-            realstate,
-            null
-          ),
-
-        initialWorkers:
-          makeSerializable(
-            workers,
-            []
-          ),
-
-        initialSubcategories:
-          makeSerializable(
-            subcategories,
-            []
-          ),
-
-        initialServerError:
-          false,
+        initialRealstate: makeSerializable(realstate, null),
+        initialWorkers: makeSerializable(workers, []),
+        initialSubcategories: makeSerializable(subcategories, []),
+        initialServerError: false,
       },
     };
   } catch (error) {
-    const status =
-      error?.response?.status;
-
-    if (status === 404) {
-      return {
-        notFound: true,
-      };
-    }
+    const status = error?.response?.status;
+    if (status === 404) return { notFound: true };
 
     console.error(
       `Single-agent SSR request failed for "${normalizedPageId}":`,
@@ -2541,24 +1476,16 @@ export async function getServerSideProps(
     );
 
     context.res.statusCode = 503;
-
-    context.res.setHeader(
-      "Retry-After",
-      "300"
-    );
+    context.res.setHeader("Retry-After", "300");
 
     return {
       props: {
-        pageId:
-          normalizedPageId,
+        pageId: normalizedPageId,
         canonicalPath,
-        initialRealstate:
-          null,
+        initialRealstate: null,
         initialWorkers: [],
-        initialSubcategories:
-          [],
-        initialServerError:
-          true,
+        initialSubcategories: [],
+        initialServerError: true,
       },
     };
   }

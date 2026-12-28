@@ -750,22 +750,25 @@ const WorkerSingle = (props) => {
       },
     };
 
-    // Product schema is what Google Rich Results Test detects for prices/offers
-    const productSchema = {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      "@id": `${canonicalUrl}#product`,
-      name: details.name || `${details.category_name} در ${details.city || ""}`.trim(),
-      description: seoData.metaDescription,
-      url: canonicalUrl,
-      ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
-      category: details.category_name || "Real Estate",
-      brand: {
-        "@type": "Brand",
-        name: "بوملکس",
-      },
-      ...(priceValue
-        ? {
+    // ✅ FIX 1: Only emit Product schema when priceValue exists.
+    // Otherwise Google Search Console throws:
+    // 'Either "offers", "review", or "aggregateRating" should be specified'
+    // ✅ FIX 2: Add hasMerchantReturnPolicy (MerchantReturnNotPermitted)
+    // to clear the non-critical 'Missing field "hasMerchantReturnPolicy"' warning.
+    const productSchema = priceValue
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          "@id": `${canonicalUrl}#product`,
+          name: details.name || `${details.category_name} در ${details.city || ""}`.trim(),
+          description: seoData.metaDescription,
+          url: canonicalUrl,
+          ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
+          category: details.category_name || "Real Estate",
+          brand: {
+            "@type": "Brand",
+            name: "بوملکس",
+          },
           offers: {
             "@type": "Offer",
             price: priceValue,
@@ -773,14 +776,19 @@ const WorkerSingle = (props) => {
             availability: "https://schema.org/InStock",
             url: canonicalUrl,
             priceValidUntil: "2027-12-31",
+            hasMerchantReturnPolicy: {
+              "@type": "MerchantReturnPolicy",
+              applicableCountry: "IR",
+              returnPolicyCategory:
+                "https://schema.org/MerchantReturnNotPermitted",
+            },
             seller: {
               "@type": "RealEstateAgent",
               name: cleanRealstate?.name || "بوملکس",
             },
           },
         }
-        : {}),
-    };
+      : null;
 
     const breadcrumbItems = [
       { "@type": "ListItem", position: 1, name: "خانه", item: "https://boomlex.ir" },
@@ -1242,17 +1250,19 @@ const WorkerSingle = (props) => {
         <meta name="theme-color" content="#7a97ff" />
       </Head>
 
-      {/* JSON-LD rendered in initial SSR HTML (NOT afterInteractive) */}
+      {/* JSON-LD rendered in initial SSR HTML */}
       <script
         id="jsonld-listing"
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.listingSchema) }}
       />
-      <script
-        id="jsonld-product"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.productSchema) }}
-      />
+      {structuredData.productSchema && (
+        <script
+          id="jsonld-product"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.productSchema) }}
+        />
+      )}
       <script
         id="jsonld-breadcrumb"
         type="application/ld+json"

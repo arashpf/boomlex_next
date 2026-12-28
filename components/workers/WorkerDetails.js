@@ -24,7 +24,7 @@ import axios from "axios";
 import { trackEvent } from "../../lib/track";
 
 import ContactDrawer from "../workers/ContactDrawer";
-import useAuthGate from "../../hooks/useAuthGate";
+// import useAuthGate from "../../hooks/useAuthGate"; // 👈 دیگر لازم نیست
 
 const emails = ["username@gmail.com", "user02@gmail.com"];
 
@@ -67,8 +67,8 @@ function WorkerDetails(props) {
   const [selectedValue, setSelectedValue] = React.useState(emails[1]);
   const [contactOpen, setContactOpen] = React.useState(false);
 
-  // ─── Auth gate (opens the reusable login modal for guests) ───
-  const { requireAuth } = useAuthGate();
+  // ─── Auth gate حذف شد ───
+  // const { requireAuth } = useAuthGate();
 
   const handleClickOpen = () => {
     setOpen(true);
@@ -87,7 +87,7 @@ function WorkerDetails(props) {
     // Format: 0935 ××× 3202
     return `${p.slice(0, 4)} ××× ${p.slice(-3)}`;
   }
-  
+
   const formatPhone = (phone) => {
     if (!phone) return "";
     const p = String(phone).replace(/\D/g, "");
@@ -95,14 +95,13 @@ function WorkerDetails(props) {
     return p.slice(0, 4) + " " + p.slice(4, 7) + " " + p.slice(7);
   };
 
-  // ─── Contact click: guests log in first, then drawer opens ───
+  // ─── Contact click: بدون نیاز به لاگین ───
   const openContactDrawer = () => setContactOpen(true);
 
   const handleContactClick = () => {
-    requireAuth(
-      () => openContactDrawer(),
-      "برای مشاهده اطلاعات تماس وارد شوید"
-    );
+    // قبلاً: requireAuth(() => openContactDrawer(), "...")
+    // الان: مستقیم باز می‌شود
+    openContactDrawer();
   };
 
   // Function to calculate time ago
@@ -432,8 +431,8 @@ function WorkerDetails(props) {
           }}
         >
           <span style={{ direction: "ltr" }}>
-  {maskPhone(realstate?.phone || details.cellphone)}
-</span>
+            {maskPhone(realstate?.phone || details.cellphone)}
+          </span>
           <div
             style={{
               width: "32px",

@@ -43,7 +43,6 @@ const cleanNumber = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 
-// Safely percent-encode URLs that may contain Persian/Arabic characters
 const safeEncodeUrl = (raw) => {
   if (!raw || typeof raw !== "string") return null;
   try {
@@ -53,7 +52,6 @@ const safeEncodeUrl = (raw) => {
   }
 };
 
-// Returns a valid ISO date string or null
 const toIsoDate = (value) => {
   if (!value) return null;
   const d = new Date(value);
@@ -117,28 +115,14 @@ const getPropertyType = (details) => {
 const WorkerMedia = dynamic(() => import("../../components/workers/WorkerMedia"), {
   ssr: true,
   loading: () => (
-    <div
-      style={{
-        height: 400,
-        backgroundColor: "#f5f5f5",
-        borderRadius: "8px",
-        overflow: "hidden",
-      }}
-    />
+    <div style={{ height: 400, backgroundColor: "#f5f5f5", borderRadius: "8px", overflow: "hidden" }} />
   ),
 });
 
 const WorkerDetails = dynamic(() => import("../../components/workers/WorkerDetails"), {
   ssr: true,
   loading: () => (
-    <div
-      style={{
-        height: 300,
-        backgroundColor: "#f5f5f5",
-        borderRadius: "8px",
-        overflow: "hidden",
-      }}
-    />
+    <div style={{ height: 300, backgroundColor: "#f5f5f5", borderRadius: "8px", overflow: "hidden" }} />
   ),
 });
 
@@ -148,7 +132,7 @@ import LazyLoader from "../../components/lazyLoader/Loading";
 import Breadcrumb from "../../components/common/Breadcrumb";
 
 import ContactDrawer from "../../components/workers/ContactDrawer";
-import useAuthGate from "../../hooks/useAuthGate";
+// import useAuthGate from "../../hooks/useAuthGate"; // 👈 دیگر لازم نیست
 
 import Styles from "../../components/styles/WorkerSingle.module.css";
 
@@ -169,9 +153,7 @@ const MemoizedWorkerRealstateCard = React.memo(WorkerRealstateCard);
 const UnavailableNotice = ({ reason, details }) => {
   const isUnderReview = reason === "under_review";
 
-  const title = isUnderReview
-    ? "این آگهی در حال بررسی است"
-    : "این آگهی در دسترس نیست";
+  const title = isUnderReview ? "این آگهی در حال بررسی است" : "این آگهی در دسترس نیست";
 
   const message = isUnderReview
     ? "این ملک در حال حاضر در حال بازبینی توسط کارشناسان بوملکس است و به‌زودی در دسترس قرار می‌گیرد. لطفاً بعداً مراجعه کنید."
@@ -218,47 +200,15 @@ const UnavailableNotice = ({ reason, details }) => {
           {isUnderReview ? "⏳" : "🚫"}
         </div>
 
-        <h1
-          style={{
-            fontSize: 22,
-            fontWeight: 800,
-            color: "#7a97ff",
-            margin: "0 0 12px",
-          }}
-        >
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: "#7a97ff", margin: "0 0 12px" }}>
           {title}
         </h1>
 
-        <p
-          style={{
-            fontSize: 15,
-            lineHeight: 1.9,
-            color: "#555",
-            margin: "0 0 24px",
-          }}
-        >
+        <p style={{ fontSize: 15, lineHeight: 1.9, color: "#555", margin: "0 0 24px" }}>
           {message}
         </p>
 
-        {details?.name && (
-          <p
-            style={{
-              fontSize: 13,
-              color: "#999",
-              margin: "0 0 24px",
-            }}
-          >
-          </p>
-        )}
-
-        <div
-          style={{
-            display: "flex",
-            gap: 12,
-            justifyContent: "center",
-            flexWrap: "wrap",
-          }}
-        >
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
           <Link href="/" legacyBehavior>
             <a
               style={{
@@ -339,36 +289,15 @@ const TransientErrorNotice = ({ onRetry }) => {
           ⏱️
         </div>
 
-        <h1
-          style={{
-            fontSize: 22,
-            fontWeight: 800,
-            color: "#7a97ff",
-            margin: "0 0 12px",
-          }}
-        >
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: "#7a97ff", margin: "0 0 12px" }}>
           ارتباط با سرور برقرار نشد
         </h1>
 
-        <p
-          style={{
-            fontSize: 15,
-            lineHeight: 1.9,
-            color: "#555",
-            margin: "0 0 24px",
-          }}
-        >
+        <p style={{ fontSize: 15, lineHeight: 1.9, color: "#555", margin: "0 0 24px" }}>
           لطفاً چند لحظه دیگر دوباره تلاش کنید. این مشکل موقتی است.
         </p>
 
-        <div
-          style={{
-            display: "flex",
-            gap: 12,
-            justifyContent: "center",
-            flexWrap: "wrap",
-          }}
-        >
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
           <button
             onClick={onRetry}
             style={{
@@ -416,22 +345,9 @@ const StaleListingModal = ({ open, onClose, onCall }) => {
       maxWidth="xs"
       fullWidth
       aria-labelledby="stale-modal-title"
-      sx={{
-        "& .MuiDialog-paper": {
-          borderRadius: "18px",
-          padding: 0,
-          overflow: "hidden",
-        },
-      }}
+      sx={{ "& .MuiDialog-paper": { borderRadius: "18px", padding: 0, overflow: "hidden" } }}
     >
-      <div
-        dir="rtl"
-        style={{
-          fontFamily: "Vazir, sans-serif",
-          padding: "28px 24px 24px",
-          textAlign: "center",
-        }}
-      >
+      <div dir="rtl" style={{ fontFamily: "Vazir, sans-serif", padding: "28px 24px 24px", textAlign: "center" }}>
         <div
           style={{
             width: 72,
@@ -449,28 +365,12 @@ const StaleListingModal = ({ open, onClose, onCall }) => {
           ⚠️
         </div>
 
-        <h2
-          id="stale-modal-title"
-          style={{
-            fontSize: 18,
-            fontWeight: 800,
-            color: "#7a97ff",
-            margin: "0 0 12px",
-          }}
-        >
+        <h2 id="stale-modal-title" style={{ fontSize: 18, fontWeight: 800, color: "#7a97ff", margin: "0 0 12px" }}>
           توجه: این آگهی قدیمی است
         </h2>
 
-        <p
-          style={{
-            fontSize: 14,
-            lineHeight: 1.9,
-            color: "#555",
-            margin: "0 0 24px",
-          }}
-        >
-          بیش از ۲ ماه از بروزرسانی این ملک گذشته است. ممکن است این ملک دیگر
-          موجود نباشد و یا قیمت‌ها تغییر کرده باشد.
+        <p style={{ fontSize: 14, lineHeight: 1.9, color: "#555", margin: "0 0 24px" }}>
+          بیش از ۲ ماه از بروزرسانی این ملک گذشته است. ممکن است این ملک دیگر موجود نباشد و یا قیمت‌ها تغییر کرده باشد.
         </p>
 
         <div style={{ display: "flex", gap: 10 }}>
@@ -524,10 +424,11 @@ const WorkerSingle = (props) => {
   const [isActionsPinned, setIsActionsPinned] = useState(false);
 
   const [contactRequested, setContactRequested] = useState(false);
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  // isAuthOpen حذف شد
+  // const [isAuthOpen, setIsAuthOpen] = useState(false);
 
   const [contactOpen, setContactOpen] = useState(false);
-  const { requireAuth } = useAuthGate();
+  // const { requireAuth } = useAuthGate(); // حذف شد
 
   const mediaWrapperRef = useRef(null);
 
@@ -564,11 +465,7 @@ const WorkerSingle = (props) => {
     };
 
     const cleanedRealstate = rawRealstate
-      ? {
-        ...rawRealstate,
-        name: cleanText(rawRealstate.name || ""),
-        slug: rawRealstate.slug || "",
-      }
+      ? { ...rawRealstate, name: cleanText(rawRealstate.name || ""), slug: rawRealstate.slug || "" }
       : {};
 
     return {
@@ -609,14 +506,7 @@ const WorkerSingle = (props) => {
     const shareImage = safeEncodeUrl(details.thumb) || "https://api.boomlex.ir/logo/og-default.jpg";
     const siteName = "بوملکس";
 
-    return {
-      pageTitle,
-      metaDescription,
-      keywords,
-      canonicalUrl,
-      shareImage,
-      siteName,
-    };
+    return { pageTitle, metaDescription, keywords, canonicalUrl, shareImage, siteName };
   }, [details, router.query.id]);
 
   const propertyPrice = useMemo(() => {
@@ -662,10 +552,7 @@ const WorkerSingle = (props) => {
       cleanNumber(details.specialvalue2) ||
       null;
 
-    // Google expects IRR (Rial). If the value is in Toman, multiply by 10.
-    const priceValue = rawPrice
-      ? (PRICE_IS_TOMAN ? rawPrice * 10 : rawPrice)
-      : null;
+    const priceValue = rawPrice ? (PRICE_IS_TOMAN ? rawPrice * 10 : rawPrice) : null;
 
     const lat = details.latitude !== null ? Number(details.latitude) : null;
     const lng = details.longitude !== null ? Number(details.longitude) : null;
@@ -714,11 +601,7 @@ const WorkerSingle = (props) => {
         : {}),
       ...(hasGeo
         ? {
-          geo: {
-            "@type": "GeoCoordinates",
-            latitude: lat,
-            longitude: lng,
-          },
+          geo: { "@type": "GeoCoordinates", latitude: lat, longitude: lng },
           hasMap: `https://maps.google.com/?q=${lat},${lng}`,
         }
         : {}),
@@ -738,56 +621,36 @@ const WorkerSingle = (props) => {
             },
           }
           : {}),
-        ...(hasGeo
-          ? {
-            geo: {
-              "@type": "GeoCoordinates",
-              latitude: lat,
-              longitude: lng,
-            },
-          }
-          : {}),
+        ...(hasGeo ? { geo: { "@type": "GeoCoordinates", latitude: lat, longitude: lng } } : {}),
       },
     };
 
-    // ✅ FIX 1: Only emit Product schema when priceValue exists.
-    // Otherwise Google Search Console throws:
-    // 'Either "offers", "review", or "aggregateRating" should be specified'
-    // ✅ FIX 2: Add hasMerchantReturnPolicy (MerchantReturnNotPermitted)
-    // to clear the non-critical 'Missing field "hasMerchantReturnPolicy"' warning.
     const productSchema = priceValue
       ? {
-          "@context": "https://schema.org",
-          "@type": "Product",
-          "@id": `${canonicalUrl}#product`,
-          name: details.name || `${details.category_name} در ${details.city || ""}`.trim(),
-          description: seoData.metaDescription,
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "@id": `${canonicalUrl}#product`,
+        name: details.name || `${details.category_name} در ${details.city || ""}`.trim(),
+        description: seoData.metaDescription,
+        url: canonicalUrl,
+        ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
+        category: details.category_name || "Real Estate",
+        brand: { "@type": "Brand", name: "بوملکس" },
+        offers: {
+          "@type": "Offer",
+          price: priceValue,
+          priceCurrency: "IRR",
+          availability: "https://schema.org/InStock",
           url: canonicalUrl,
-          ...(imagesForSchema.length ? { image: imagesForSchema.slice(0, 10) } : {}),
-          category: details.category_name || "Real Estate",
-          brand: {
-            "@type": "Brand",
-            name: "بوملکس",
+          priceValidUntil: "2027-12-31",
+          hasMerchantReturnPolicy: {
+            "@type": "MerchantReturnPolicy",
+            applicableCountry: "IR",
+            returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
           },
-          offers: {
-            "@type": "Offer",
-            price: priceValue,
-            priceCurrency: "IRR",
-            availability: "https://schema.org/InStock",
-            url: canonicalUrl,
-            priceValidUntil: "2027-12-31",
-            hasMerchantReturnPolicy: {
-              "@type": "MerchantReturnPolicy",
-              applicableCountry: "IR",
-              returnPolicyCategory:
-                "https://schema.org/MerchantReturnNotPermitted",
-            },
-            seller: {
-              "@type": "RealEstateAgent",
-              name: cleanRealstate?.name || "بوملکس",
-            },
-          },
-        }
+          seller: { "@type": "RealEstateAgent", name: cleanRealstate?.name || "بوملکس" },
+        },
+      }
       : null;
 
     const breadcrumbItems = [
@@ -838,7 +701,7 @@ const WorkerSingle = (props) => {
         "@id": `${canonicalUrl}#agent`,
         name: cleanRealstate.name || "مشاور املاک",
         ...(cleanRealstate.phone ? { telephone: cleanRealstate.phone } : {}),
-        url: `https://boomlex.ir/realestates/${cleanRealstate.id}?slug=${cleanRealstate.slug || ""}`,
+        url: `https://boomlex.ir/realestates/${cleanRealstate.id}`,
       }
       : null;
 
@@ -938,6 +801,7 @@ const WorkerSingle = (props) => {
     }
   };
 
+  // ─── Contact click: بدون نیاز به لاگین ───
   const handleContactClick = () => {
     trackEvent(
       "contact_intent",
@@ -951,15 +815,9 @@ const WorkerSingle = (props) => {
       props.__clientIp
     );
 
-    setIsAuthOpen(true);
-    requireAuth(
-      () => {
-        setIsAuthOpen(false);
-        setContactOpen(true);
-      },
-      "برای مشاهده اطلاعات تماس وارد شوید",
-      () => setIsAuthOpen(false)
-    );
+    // قبلاً: setIsAuthOpen(true); requireAuth(() => {...})
+    // الان: مستقیم باز می‌شود
+    setContactOpen(true);
   };
 
   const toggleFavorite = useCallback(() => {
@@ -984,10 +842,7 @@ const WorkerSingle = (props) => {
 
       trackEvent(
         "listing_favorite",
-        {
-          listing_id: details.id,
-          action,
-        },
+        { listing_id: details.id, action },
         props.__clientIp
       );
     } catch (error) {
@@ -997,71 +852,33 @@ const WorkerSingle = (props) => {
 
   const handleShare = useCallback(async () => {
     const shareUrl =
-      typeof window !== "undefined"
-        ? window.location.href
-        : seoData.canonicalUrl;
+      typeof window !== "undefined" ? window.location.href : seoData.canonicalUrl;
 
     const shareTitle = details.name || seoData.pageTitle || "آگهی ملک در بوملکس";
     const shareText = details.name
-      ? `${details.name} - ${details.category_name || ""} در ${details.city || ""
-        }`.trim()
+      ? `${details.name} - ${details.category_name || ""} در ${details.city || ""}`.trim()
       : seoData.metaDescription;
 
-    const sharePayload = {
-      title: shareTitle,
-      text: shareText,
-      url: shareUrl,
-    };
+    const sharePayload = { title: shareTitle, text: shareText, url: shareUrl };
 
     try {
-      if (
-        typeof navigator !== "undefined" &&
-        typeof navigator.share === "function"
-      ) {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         await navigator.share(sharePayload);
-
-        trackEvent(
-          "listing_share",
-          {
-            listing_id: details.id,
-            channel: "native",
-          },
-          props.__clientIp
-        );
+        trackEvent("listing_share", { listing_id: details.id, channel: "native" }, props.__clientIp);
         return;
       }
 
-      if (
-        typeof navigator !== "undefined" &&
-        navigator.clipboard &&
-        navigator.clipboard.writeText
-      ) {
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(shareUrl);
         setShareFeedback("لینک کپی شد");
         setTimeout(() => setShareFeedback(""), 2000);
-
-        trackEvent(
-          "listing_share",
-          {
-            listing_id: details.id,
-            channel: "clipboard",
-          },
-          props.__clientIp
-        );
+        trackEvent("listing_share", { listing_id: details.id, channel: "clipboard" }, props.__clientIp);
         return;
       }
 
       if (typeof window !== "undefined") {
         window.prompt("لینک را کپی کنید:", shareUrl);
-
-        trackEvent(
-          "listing_share",
-          {
-            listing_id: details.id,
-            channel: "prompt",
-          },
-          props.__clientIp
-        );
+        trackEvent("listing_share", { listing_id: details.id, channel: "prompt" }, props.__clientIp);
       }
     } catch (error) {
       if (error && error.name !== "AbortError") {
@@ -1101,13 +918,7 @@ const WorkerSingle = (props) => {
         itemsPerPage={8}
         delay={300}
         renderItem={(worker) => (
-          <Grid
-            item
-            md={4}
-            xs={12}
-            key={worker.id}
-            sx={{ display: "flex", justifyContent: "center" }}
-          >
+          <Grid item md={4} xs={12} key={worker.id} sx={{ display: "flex", justifyContent: "center" }}>
             <Link
               href={`/worker/${worker.id}`}
               prefetch={false}
@@ -1160,10 +971,7 @@ const WorkerSingle = (props) => {
         <Head>
           <title>خطای موقت | بوملکس</title>
           <meta name="robots" content="noindex, nofollow" />
-          <meta
-            name="description"
-            content="ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید."
-          />
+          <meta name="description" content="ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید." />
           <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
           <meta name="theme-color" content="#7a97ff" />
         </Head>
@@ -1178,9 +986,7 @@ const WorkerSingle = (props) => {
     return (
       <>
         <Head>
-          <title>
-            {isUnderReview ? "آگهی در حال بررسی | بوملکس" : "آگهی در دسترس نیست | بوملکس"}
-          </title>
+          <title>{isUnderReview ? "آگهی در حال بررسی | بوملکس" : "آگهی در دسترس نیست | بوملکس"}</title>
           <meta name="robots" content="noindex, nofollow" />
           <meta
             name="description"
@@ -1207,12 +1013,7 @@ const WorkerSingle = (props) => {
         <link rel="preconnect" href="https://maps.googleapis.com" />
 
         {details.thumb && (
-          <link
-            rel="preload"
-            as="image"
-            href={safeEncodeUrl(details.thumb)}
-            fetchPriority="high"
-          />
+          <link rel="preload" as="image" href={safeEncodeUrl(details.thumb)} fetchPriority="high" />
         )}
 
         <title>{seoData.pageTitle}</title>
@@ -1250,36 +1051,16 @@ const WorkerSingle = (props) => {
         <meta name="theme-color" content="#7a97ff" />
       </Head>
 
-      {/* JSON-LD rendered in initial SSR HTML */}
-      <script
-        id="jsonld-listing"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.listingSchema) }}
-      />
+      <script id="jsonld-listing" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.listingSchema) }} />
       {structuredData.productSchema && (
-        <script
-          id="jsonld-product"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.productSchema) }}
-        />
+        <script id="jsonld-product" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.productSchema) }} />
       )}
-      <script
-        id="jsonld-breadcrumb"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.breadcrumbSchema) }}
-      />
+      <script id="jsonld-breadcrumb" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.breadcrumbSchema) }} />
       {structuredData.agentSchema && (
-        <script
-          id="jsonld-agent"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.agentSchema) }}
-        />
+        <script id="jsonld-agent" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData.agentSchema) }} />
       )}
 
-      <div
-        className={`${Styles["scroll-div"]} ${Styles["worker-single"]} worker-single-page`}
-        style={{ margin: "10px 20px", minHeight: "100vh" }}
-      >
+      <div className={`${Styles["scroll-div"]} ${Styles["worker-single"]} worker-single-page`} style={{ margin: "10px 20px", minHeight: "100vh" }}>
         <Breadcrumb
           persianCategory={details.category_name}
           englishCategory={details.category_eng_name}
@@ -1290,25 +1071,14 @@ const WorkerSingle = (props) => {
         <Box sx={{ flexGrow: 1 }}>
           <Grid container spacing={{ xs: 2, md: 3 }}>
             <Grid item xs={12} md={5}>
-              <div
-                ref={mediaWrapperRef}
-                className={Styles["media-wrapper"]}
-                style={{ position: "relative" }}
-              >
-                <WorkerMedia
-                  details={details}
-                  images={images}
-                  videos={videos}
-                  virtual_tours={virtual_tours}
-                />
+              <div ref={mediaWrapperRef} className={Styles["media-wrapper"]} style={{ position: "relative" }}>
+                <WorkerMedia details={details} images={images} videos={videos} virtual_tours={virtual_tours} />
 
                 <div
                   id="action-buttons-container"
                   style={{
                     position: isActionsPinned ? "fixed" : "absolute",
-                    top: isActionsPinned
-                      ? "calc(env(safe-area-inset-top, 0px) + 82px)"
-                      : 10,
+                    top: isActionsPinned ? "calc(env(safe-area-inset-top, 0px) + 82px)" : 10,
                     right: isActionsPinned ? 12 : 10,
                     display: "flex",
                     flexDirection: "row",
@@ -1322,9 +1092,7 @@ const WorkerSingle = (props) => {
                   <button
                     type="button"
                     onClick={toggleFavorite}
-                    aria-label={
-                      isFavorite ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"
-                    }
+                    aria-label={isFavorite ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
                     title={isFavorite ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
                     style={{
                       position: "static",
@@ -1339,9 +1107,7 @@ const WorkerSingle = (props) => {
                       justifyContent: "center",
                       cursor: "pointer",
                       padding: 0,
-                      boxShadow: isActionsPinned
-                        ? "0 4px 14px rgba(0,0,0,0.18)"
-                        : "0 2px 8px rgba(0,0,0,0.15)",
+                      boxShadow: isActionsPinned ? "0 4px 14px rgba(0,0,0,0.18)" : "0 2px 8px rgba(0,0,0,0.15)",
                       transition: "transform 0.2s, box-shadow 0.2s",
                       WebkitTapHighlightColor: "transparent",
                     }}
@@ -1350,11 +1116,7 @@ const WorkerSingle = (props) => {
                     onMouseDown={(e) => (e.currentTarget.style.transform = "scale(0.95)")}
                     onMouseUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
                   >
-                    {isFavorite ? (
-                      <FavoriteIcon style={{ color: "#7a97ff", fontSize: 22 }} />
-                    ) : (
-                      <FavoriteBorderIcon style={{ color: "#666", fontSize: 22 }} />
-                    )}
+                    {isFavorite ? <FavoriteIcon style={{ color: "#7a97ff", fontSize: 22 }} /> : <FavoriteBorderIcon style={{ color: "#666", fontSize: 22 }} />}
                   </button>
 
                   <button
@@ -1375,9 +1137,7 @@ const WorkerSingle = (props) => {
                       justifyContent: "center",
                       cursor: "pointer",
                       padding: 0,
-                      boxShadow: isActionsPinned
-                        ? "0 4px 14px rgba(0,0,0,0.18)"
-                        : "0 2px 8px rgba(0,0,0,0.15)",
+                      boxShadow: isActionsPinned ? "0 4px 14px rgba(0,0,0,0.18)" : "0 2px 8px rgba(0,0,0,0.15)",
                       transition: "transform 0.2s, box-shadow 0.2s",
                       WebkitTapHighlightColor: "transparent",
                     }}
@@ -1396,9 +1156,7 @@ const WorkerSingle = (props) => {
                     aria-live="polite"
                     style={{
                       position: isActionsPinned ? "fixed" : "absolute",
-                      top: isActionsPinned
-                        ? "calc(env(safe-area-inset-top, 0px) + 62px)"
-                        : "auto",
+                      top: isActionsPinned ? "calc(env(safe-area-inset-top, 0px) + 62px)" : "auto",
                       bottom: isActionsPinned ? "auto" : 12,
                       right: isActionsPinned ? 12 : "auto",
                       left: isActionsPinned ? "auto" : "50%",
@@ -1422,12 +1180,7 @@ const WorkerSingle = (props) => {
 
               {cleanRealstate.id && (
                 <Box sx={{ display: { xs: "none", md: "block" }, mt: 3 }}>
-                  <Link
-                    href={`/realestates/${cleanRealstate.id}?slug=${cleanRealstate.slug}`}
-                    passHref
-                    legacyBehavior
-                    prefetch={false}
-                  >
+                  <Link href={`/realestates/${cleanRealstate.id}`} passHref legacyBehavior prefetch={false}>
                     <MemoizedWorkerRealstateCard realstate={cleanRealstate} />
                   </Link>
                 </Box>
@@ -1438,30 +1191,12 @@ const WorkerSingle = (props) => {
               <div className={Styles["worker-single-details"]}>
                 <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
                   {details.is_special && (
-                    <span
-                      style={{
-                        backgroundColor: "#ff9800",
-                        color: "#fff",
-                        padding: "4px 12px",
-                        borderRadius: "4px",
-                        fontSize: "14px",
-                        fontWeight: "bold",
-                      }}
-                    >
+                    <span style={{ backgroundColor: "#ff9800", color: "#fff", padding: "4px 12px", borderRadius: "4px", fontSize: "14px", fontWeight: "bold" }}>
                       آگهی ویژه
                     </span>
                   )}
                   {details.is_urgent && (
-                    <span
-                      style={{
-                        backgroundColor: "#fff3e0",
-                        color: "#e65100",
-                        padding: "4px 12px",
-                        borderRadius: "4px",
-                        fontSize: "14px",
-                        fontWeight: "bold",
-                      }}
-                    >
+                    <span style={{ backgroundColor: "#fff3e0", color: "#e65100", padding: "4px 12px", borderRadius: "4px", fontSize: "14px", fontWeight: "bold" }}>
                       آگهی فوری
                     </span>
                   )}
@@ -1478,19 +1213,14 @@ const WorkerSingle = (props) => {
 
               {cleanRealstate.id && (
                 <Box sx={{ display: { xs: "block", md: "none" }, mt: 3 }}>
-                  <Link
-                    href={`/realestates/${cleanRealstate.id}?slug=${cleanRealstate.slug}`}
-                    passHref
-                    legacyBehavior
-                    prefetch={false}
-                  >
+                  <Link href={`/realestates/${cleanRealstate.id}`} passHref legacyBehavior prefetch={false}>
                     <MemoizedWorkerRealstateCard realstate={cleanRealstate} />
                   </Link>
                 </Box>
               )}
 
               {(details.neighborhood_min_price != null || details.neighborhood_max_price != null) &&
-                ["خرید آپارتمان", "خرید خانه ویلایی", 'خرید زمین مسکونی'].some(term => details.category_name?.includes(term)) && (
+                ["خرید آپارتمان", "خرید خانه ویلایی", "خرید زمین مسکونی"].some(term => details.category_name?.includes(term)) && (
                   <div style={{ marginTop: "16px", marginBottom: "16px" }}>
                     <NeighborhoodPriceCard
                       neighborhoodName={details.neighborhood_name || details.neighbourhood}
@@ -1506,11 +1236,7 @@ const WorkerSingle = (props) => {
                 ["خرید آپارتمان", "خرید خانه ویلایی", "خرید ویلا"].some(term => details.category_name?.includes(term)) && (
                   <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                     <RahnToEjarehCalculator propertyPrice={propertyPrice} listingId={details.id} />
-                    <LoanCalculatorCard
-                      propertyPrice={propertyPrice}
-                      listingId={details.id}
-                      cityCategory={details.city_category}
-                    />
+                    <LoanCalculatorCard propertyPrice={propertyPrice} listingId={details.id} cityCategory={details.city_category} />
                   </div>
                 )}
 
@@ -1526,7 +1252,7 @@ const WorkerSingle = (props) => {
           </Grid>
         </Box>
 
-        {!contactOpen && !isAuthOpen && (cleanRealstate?.phone || details.cellphone) && (
+        {!contactOpen && (cleanRealstate?.phone || details.cellphone) && (
           <Box
             sx={{
               display: { xs: "block", md: "none" },
@@ -1585,15 +1311,7 @@ const WorkerSingle = (props) => {
                 <CallIcon style={{ fontSize: "20px", color: "#fff" }} />
               </div>
 
-              <span
-                style={{
-                  lineHeight: 1,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  direction: "ltr",
-                }}
-              >
+              <span style={{ lineHeight: 1, display: "inline-flex", alignItems: "center", gap: 6, direction: "ltr" }}>
                 <span style={{ direction: "ltr", fontFamily: "monospace, iransans" }}>
                   {maskPhone(cleanRealstate?.phone || details.cellphone)}
                 </span>
@@ -1603,19 +1321,10 @@ const WorkerSingle = (props) => {
         )}
 
         <div style={{ marginTop: "40px", marginBottom: "80px" }}>
-          <h2
-            className={Styles["title"]}
-            style={{
-              fontSize: "22px",
-              marginBottom: "20px",
-              textAlign: "center",
-            }}
-          >
+          <h2 className={Styles["title"]} style={{ fontSize: "22px", marginBottom: "20px", textAlign: "center" }}>
             {details.category_name}های مشابه در {details.neighbourhood || details.city}
           </h2>
-          <div style={{ marginTop: "10px" }}>
-            {renderRelatedWorkers()}
-          </div>
+          <div style={{ marginTop: "10px" }}>{renderRelatedWorkers()}</div>
         </div>
       </div>
 
@@ -1662,8 +1371,7 @@ const WorkerSingle = (props) => {
               width: 70,
               height: 70,
               borderRadius: "50%",
-              background:
-                "linear-gradient(90deg, #7a97ff 25%, #d84343 50%, #7a97ff 75%)",
+              background: "linear-gradient(90deg, #7a97ff 25%, #d84343 50%, #7a97ff 75%)",
               backgroundSize: "200% 100%",
               animation: "spin 1s infinite linear",
               boxShadow: "0 4px 20px rgba(15, 180, 187, 0.3)",
@@ -1674,38 +1382,19 @@ const WorkerSingle = (props) => {
 
       <style jsx global>{`
         @keyframes shine {
-          0% {
-            background-position: -200px 0;
-          }
-          100% {
-            background-position: calc(200px + 100%) 0;
-          }
+          0% { background-position: -200px 0; }
+          100% { background-position: calc(200px + 100%) 0; }
         }
         @keyframes spin {
-          0% {
-            transform: rotate(0deg);
-          }
-          100% {
-            transform: rotate(360deg);
-          }
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
         }
-        .worker-single-page .swiper {
-          padding: 0 !important;
-        }
-        .map-container {
-          transition: transform 0.2s;
-        }
-        .map-container:hover {
-          transform: scale(1.02);
-        }
-        .map-container:focus-visible {
-          outline: 2px solid #7a97ff;
-          outline-offset: 2px;
-        }
+        .worker-single-page .swiper { padding: 0 !important; }
+        .map-container { transition: transform 0.2s; }
+        .map-container:hover { transform: scale(1.02); }
+        .map-container:focus-visible { outline: 2px solid #7a97ff; outline-offset: 2px; }
         @media (max-width: 600px) {
-          .worker-single-page {
-            margin: 0 10px !important;
-          }
+          .worker-single-page { margin: 0 10px !important; }
         }
       `}</style>
     </>
@@ -1770,13 +1459,8 @@ const CACHE_MAX_ENTRIES = 500;
 const PING_TIMEOUT_MS = 3000;
 const SSR_ANALYTICS_DEDUPE_MS = 60 * 1000;
 
-const globalCache =
-  globalThis.__workerPostCache ||
-  (globalThis.__workerPostCache = new Map());
-
-const globalViewDedupe =
-  globalThis.__workerViewDedupe ||
-  (globalThis.__workerViewDedupe = new Map());
+const globalCache = globalThis.__workerPostCache || (globalThis.__workerPostCache = new Map());
+const globalViewDedupe = globalThis.__workerViewDedupe || (globalThis.__workerViewDedupe = new Map());
 
 function getCached(id) {
   const hit = globalCache.get(String(id));
@@ -1882,9 +1566,7 @@ async function fireSsrEvent(eventName, payload, ctx) {
     ...(ctx.clientIp ? { "X-Client-Ip": ctx.clientIp } : {}),
     ...(ctx.userAgent ? { "X-Client-User-Agent": ctx.userAgent } : {}),
     ...(ctx.referer ? { "X-Client-Referer": ctx.referer } : {}),
-    ...(ctx.acceptLanguage
-      ? { "X-Client-Accept-Language": ctx.acceptLanguage }
-      : {}),
+    ...(ctx.acceptLanguage ? { "X-Client-Accept-Language": ctx.acceptLanguage } : {}),
     ...(ctx.position ? { "X-Client-Position": String(ctx.position) } : {}),
     ...(ctx.source ? { "X-Client-Source": ctx.source } : {}),
     ...(ctx.pageUrl ? { "X-Client-Page-Url": ctx.pageUrl } : {}),
@@ -1916,13 +1598,10 @@ async function fetchPostWithRetry(id) {
 
   for (let attempt = 0; attempt <= API_RETRIES; attempt++) {
     try {
-      const response = await axios.get(
-        `https://api.boomlex.ir/api/posts/${id}`,
-        {
-          timeout: API_TIMEOUT_MS,
-          headers: { Accept: "application/json" },
-        }
-      );
+      const response = await axios.get(`https://api.boomlex.ir/api/posts/${id}`, {
+        timeout: API_TIMEOUT_MS,
+        headers: { Accept: "application/json" },
+      });
 
       if (response?.data?.details?.id) {
         return response.data;
@@ -1934,8 +1613,7 @@ async function fetchPostWithRetry(id) {
       lastError = error;
       const status = error?.response?.status;
 
-      const isRetryable =
-        !status || status >= 500 || error?.code === "ECONNABORTED";
+      const isRetryable = !status || status >= 500 || error?.code === "ECONNABORTED";
 
       if (!isRetryable || attempt === API_RETRIES) {
         throw error;
@@ -1985,16 +1663,9 @@ export async function getServerSideProps(context) {
         globalViewDedupe.delete(globalViewDedupe.keys().next().value);
       }
 
-      fireSsrEvent(
-        "listing_view",
-        { listing_id: Number(id) },
-        clientContext
-      ).catch((err) => {
+      fireSsrEvent("listing_view", { listing_id: Number(id) }, clientContext).catch((err) => {
         // eslint-disable-next-line no-console
-        console.warn(
-          "[ssr] analytics ping failed:",
-          err?.response?.status || err?.message || err
-        );
+        console.warn("[ssr] analytics ping failed:", err?.response?.status || err?.message || err);
       });
     }
   }
